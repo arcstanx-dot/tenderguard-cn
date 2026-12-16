@@ -122,13 +122,13 @@ def test_amount_wording_no_default_uppercase():
     assert not any("以大写为准" in t for t in titles)
 
 
-def test_missing_dependency_hint_is_source_install():
+def test_missing_dependency_hint_is_pypi_install():
     err = _missing("pdf", "pypdf")
     assert isinstance(err, TenderGuardError)
     message = str(err)
-    assert "尚未发布到 PyPI" in message
-    assert "pip install '.[pdf]'" in message
-    assert "pip install 'tenderguard-cn" not in message
+    assert "尚未发布到 PyPI" not in message
+    assert "pip install 'tenderguard-cn[pdf]'" in message
+    assert "pip install 'tenderguard-cn[all]'" in message
 
 
 def test_amendment_help_wording(capsys):
