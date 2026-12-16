@@ -7,6 +7,44 @@ Every rule below is implemented in the current release. Severity levels:
 以下每条规则均为当前版本已实现。风险级：`high`（默认拦截）、`warning`
 （`--fail-on warning` 时拦截）、`notice`（仅提示人工核对，永不拦截）。
 
+## Stable rule IDs / 稳定规则编号
+
+Every finding carries a stable `rule_id` (cite it in issues; codes are
+never renumbered or reused) plus the original machine `rule` name.
+每条发现带稳定编号 `rule_id`（提 issue 时引用，永不改号/复用），
+同时保留原机器标识 `rule`。
+
+| rule_id | 名称 | 机器标识 rule | 触发条件 | 风险级 |
+| --- | --- | --- | --- | --- |
+| TG-C001 | 项目名称冲突 | `project_name_conflict` | 同一文件内项目名称标签出现两个以上不同值 | high |
+| TG-C001 | 项目名称不一致 | `project_name_mismatch` | 投标文件项目名称与招标文件不一致（归一化后仍不同） | high |
+| TG-C002 | 项目编号不一致 | `project_code_mismatch` | 投标文件项目编号与招标文件不一致 | high |
+| TG-C003 | 关键人员冲突 | `personnel_conflict` | 同一文件内项目经理/总监理工程师/专业监理工程师标签出现两个以上不同姓名 | high |
+| TG-C003 | 项目经理未检出 | `project_manager_not_detected` | 招标要求项目经理资格，投标文件文本层未检出姓名（未检出≠缺失） | warning |
+| TG-C003 | 总监理工程师未检出 | `chief_engineer_not_detected` | 招标要求总监理工程师资格，投标文件文本层未检出姓名（未检出≠缺失） | warning |
+| TG-C004 | 投标人名称冲突 | `bidder_name_conflict` | 同一文件内投标人名称标签出现两个以上不同值 | high |
+| TG-C005 | 开标/截止时间冲突 | `datetime_conflict` | 同一文件内截止/开标时间标签出现两个以上不同日期或时刻 | high |
+| TG-C006 | 标段不一致 | `section_mismatch` | 投标文件标段与招标文件标段不同 | high |
+| TG-C007 | 多文件投标字段冲突 | `bid_extra_conflict` | 主投标文件与附加投标文件（--bid-extra）同一字段取值不同 | warning |
+| TG-A001 | 大小写金额不一致 | `amount_cn_mismatch` | 投标总价小写（阿拉伯数字）与大写金额不一致 | high |
+| TG-A002 | 投标总价超过最高限价 | `total_over_cap` | 投标总价高于招标最高限价/招标控制价 | high |
+| TG-A003 | 投标总价冲突 | `total_price_conflict` | 同一文件内投标总价标签出现两个以上不同金额 | high |
+| TG-A004 | 大写金额冲突 | `uppercase_amount_conflict` | 同一文件内大写金额出现两个以上不同金额 | high |
+| TG-A005 | 投标费率冲突 | `rate_conflict` | 同一文件内费率标签出现两个以上不同百分比 | high |
+| TG-A006 | 保证金金额不一致 | `bond_mismatch` | 投标文件保证金表述与招标要求金额不同（保函等形式需人工确认） | warning |
+| TG-R001 | 工期超过招标要求 | `duration_over` | 投标工期/服务期响应长于招标要求 | high |
+| TG-R001 | 工期冲突 | `duration_conflict` | 同一文件内工期标签同单位出现两个以上不同值 | high |
+| TG-R002 | 投标有效期短于招标要求 | `validity_short` | 投标有效期响应短于招标要求 | high |
+| TG-R003 | 服务期冲突 | `service_period_conflict` | 同一文件内服务期标签同单位出现两个以上不同值 | high |
+| TG-P001 | 占位符残留 | `placeholder` | 模板占位符未填写（XXX//____/TBD 等） | high |
+| TG-P001 | 投标文件占位符残留 | `bid_placeholders` | 投标文件仍有未填写的模板占位符 | high |
+| TG-F001 | 形式要件未检出 | `formal_requirement` | 投标文件文本层未检出签字/盖章/密封/偏离表等核心要件（未检出≠缺失） | warning |
+| TG-J001 | 废标/否决条款提示 | `rejection_clause` | 检出废标/否决投标/投标无效等后果条款，递交前逐条核对 | notice |
+| TG-G001 | 多标段护栏 | `multi_section_guard` | 标段冲突或多标段无法隔离，依赖标段的规则跳过未检查 | warning |
+| TG-G002 | 答疑变更未自动应用 | `amendment_unhandled` | 答疑变更涉及工期/保证金/有效期/人员/资质，未自动应用，需人工确认 | warning |
+| TG-G003 | 多份答疑数值冲突 | `amendment_conflict` | 多份答疑对限价/截止时间给出不同数值，不自动取一 | warning |
+| TG-G004 | 答疑/变更覆盖 | `amendment_override` | 答疑新限价/截止时间覆盖原招标数值，对照按变更后数值执行 | notice |
+
 ## 1. Rejection-risk clauses / 废标风险条款
 
 | | |

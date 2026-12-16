@@ -16,7 +16,7 @@ usage: tenderguard [-h] [--version] {check,compare} ...
 ## `tenderguard check`
 
 ```text
-usage: tenderguard check [-h] [--json] [--out PATH]
+usage: tenderguard check [-h] [--json] [--html PATH] [--out PATH]
                          [--fail-on {high,warning,never}] [--strict]
                          [--role {auto,tender,bid,amendment,report,template}]
                          file
@@ -26,6 +26,7 @@ usage: tenderguard check [-h] [--json] [--out PATH]
 | --- | --- |
 | `file` | Document to check. Supported: `.txt`, `.md`, `.markdown`, `.csv`, `.pdf`, `.docx`, `.xlsx` |
 | `--json` | Print the full result as JSON instead of a Markdown report |
+| `--html PATH` | Also write a single-file HTML report to `PATH` (inline CSS only, no external resources; document text is escaped). Refuses to overwrite a source file |
 | `--out PATH` | Write the report to `PATH` (`.json` suffix writes JSON, anything else Markdown). The exit code still reflects findings |
 | `--fail-on {high,warning,never}` | Exit `1` when a finding at or above this level exists. Default `high`; `never` reports without blocking on findings (incomplete parsing still exits `2`) |
 | `--strict` | Exit `1` when `coverage_status` is `partial` (incomplete parsing, or unchecked scanned/blank pages in a mixed PDF). Incomplete parsing still exits `2` and takes priority |
@@ -44,7 +45,8 @@ usage: tenderguard check [-h] [--json] [--out PATH]
 ```json
 {
   "tool": "tenderguard-cn",
-  "version": "0.2.6",
+  "version": "0.3.0",
+  "schema_version": "1.0",
   "source": "sample_tender.md",
   "characters": 673,
   "role": {"role": "tender", "label": "招标文件", "source": "auto",
@@ -74,8 +76,13 @@ usage: tenderguard check [-h] [--json] [--out PATH]
 }
 ```
 
-Each finding carries `severity`, `category`, `title`, `values` and
-`occurrences` (line number, quoted evidence, matched value).
+Each finding carries `severity`, `category`, `rule` (machine name),
+`rule_id` (stable public code such as `TG-A002`, see
+[docs/rules.md](rules.md)), `title`, `values` and `occurrences`
+(line number, quoted evidence, matched value). The full output shape
+is published as [`schemas/check-v1.schema.json`](../schemas/check-v1.schema.json)
+and [`schemas/compare-v1.schema.json`](../schemas/compare-v1.schema.json);
+JSON output carries `tool`, `version` and `schema_version: "1.0"`.
 
 ## Library API
 
@@ -91,8 +98,9 @@ report = render_markdown(result)
 ## `tenderguard compare` / 招投标对照
 
 ```text
-usage: tenderguard compare [-h] [--amendment PATH] [--section SECTION]
-                           [--strict] [--json] [--out PATH]
+usage: tenderguard compare [-h] [--amendment PATH] [--bid-extra PATH]
+                           [--section SECTION]
+                           [--strict] [--json] [--html PATH] [--out PATH]
                            [--fail-on {high,warning,never}]
                            tender bid
 ```
@@ -102,6 +110,8 @@ usage: tenderguard compare [-h] [--amendment PATH] [--section SECTION]
 | `tender` | Tender document （招标文件） |
 | `bid` | Bid document （投标文件） |
 | `--amendment PATH` | Clarification / amendment document （答疑/变更文件）; repeatable. An unconflicting new submission deadline or price cap overrides the original requirement and the override is reported; conflicting values across amendments are reported for manual confirmation and never auto-picked. Changes to unsupported fields （工期/保证金/有效期/人员/资质） flag possibly-unhandled changes and downgrade related high findings |
+| `--bid-extra PATH` | Additional bid-package file （商务标/技术标/报价表）; repeatable. Fields are extracted per file, fill gaps in the main bid file, and keep their `source_file`; texts are never concatenated. A field stated differently across bid files is reported as `TG-C007`. An unreadable extra marks the check incomplete (exit `2`) |
+| `--html PATH` | Also write a single-file HTML report to `PATH` (inline CSS only, no external resources; document text is escaped). Refuses to overwrite a source file |
 | `--section SECTION` | Pin one section （第一标段 / 1). Section-dependent rules run only when both documents explicitly name exactly that section; otherwise they are skipped as not-checked |
 | `--strict` | Exit `1` when `coverage_status` is `partial` (required items not extracted/checked, unhandled amendment change, or section guard skip). Incomplete parsing still exits `2` and takes priority |
 | `--json` | Print the full result as JSON instead of a Markdown report |
@@ -116,7 +126,8 @@ warns that the files may be swapped and still compares in the order given.
 ```json
 {
   "tool": "tenderguard-cn",
-  "version": "0.2.6",
+  "version": "0.3.0",
+  "schema_version": "1.0",
   "mode": "compare",
   "warnings": ["..."],
   "tender": {
@@ -164,7 +175,8 @@ warns that the files may be swapped and still compares in the order given.
   ],
   "findings": [
     {"severity": "high | warning | notice", "category": "compare",
-     "rule": "total_over_cap", "title": "...", "detail": "...",
+     "rule": "total_over_cap", "rule_id": "TG-A002",
+     "title": "...", "detail": "...",
      "suggestion": "...", "values": ["招标：...", "投标：..."],
      "tender": {"value": "...", "line": 13, "evidence": "..."},
      "bid": {"value": "...", "line": 19, "evidence": "..."},
@@ -186,7 +198,7 @@ Field notes:
 - Coverage `status` is one of `consistent` / `inconsistent` /
   `not_extracted` / `not_checked`. `not_extracted` and `not_checked` are
   never counted as passed.
-- Compare findings always carry `rule`, `detail`, `suggestion` and
+- Compare findings always carry `rule`, `rule_id`, `detail`, `suggestion` and
   two-sided evidence (`tender` / `bid`, either may be `null` when that
   side could not be extracted).
 
@@ -196,7 +208,8 @@ Field notes:
 from tenderguard import compare_files, compare_texts, render_compare_markdown
 
 result = compare_files("tender.pdf", "bid.docx",
-                       amendments=["clarification.pdf"])
+                       amendments=["clarification.pdf"],
+                       bid_extras=["技术标.docx", "报价表.xlsx"])
 result = compare_texts(tender_text, bid_text)
 report = render_compare_markdown(result)
 ```
