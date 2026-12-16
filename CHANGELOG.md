@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+- Fix Windows console encoding crash: CLI and Skill entry points
+  reconfigure stdout/stderr to UTF-8 (errors replaced), so Chinese
+  reports no longer raise `UnicodeEncodeError` on legacy code pages
+  such as cp1252 (caught by the new Windows CI job). Subprocess
+  calls in tests pin `encoding="utf-8"`.
+
 ## 0.3.0
 
 - Stable rule IDs: every finding now carries `rule_id` (e.g.
