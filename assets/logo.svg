@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="TenderGuard-CN logo">
+  <title>TenderGuard-CN</title>
+  <path d="M120 14 L196 42 V112 C196 162 164 200 120 226 C76 200 44 162 44 112 V42 Z" fill="#142D46"/>
+  <path d="M120 14 L196 42 V112 C196 162 164 200 120 226 C76 200 44 162 44 112 V42 Z" fill="none" stroke="#0D9488" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="82" y="52" width="76" height="104" rx="9" fill="#F1F5F9"/>
+  <path d="M138 52 h11 a9 9 0 0 1 9 9 v11 z" fill="#CBD5E1"/>
+  <rect x="95" y="76" width="50" height="7" rx="3.5" fill="#142D46"/>
+  <rect x="95" y="94" width="38" height="7" rx="3.5" fill="#94A3B8"/>
+  <rect x="95" y="112" width="46" height="7" rx="3.5" fill="#94A3B8"/>
+  <rect x="95" y="130" width="30" height="7" rx="3.5" fill="#94A3B8"/>
+  <circle cx="150" cy="97.5" r="5" fill="#DC2626"/>
+  <circle cx="140" cy="133.5" r="5" fill="#F59E0B"/>
+  <circle cx="162" cy="162" r="30" fill="#0D9488"/>
+  <circle cx="162" cy="162" r="30" fill="none" stroke="#142D46" stroke-width="5"/>
+  <path d="M147 163 l11 11 l20 -23" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

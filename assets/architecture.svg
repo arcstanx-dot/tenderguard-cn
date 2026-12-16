@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" role="img" aria-label="TenderGuard-CN architecture">
+  <title>How TenderGuard-CN works</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0D9488"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="380" rx="18" fill="#0D1B2A"/>
+  <text x="48" y="58" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" fill="#E2E8F0">How it works</text>
+  <text x="48" y="88" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#94A3B8">Deterministic rules - every finding cites the original line - fully offline</text>
+  <rect x="48" y="140" width="192" height="130" rx="14" fill="#142D46" stroke="#0D9488" stroke-width="2"/>
+  <text x="144" y="188" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF">Document</text>
+  <text x="144" y="220" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">PDF / DOCX / XLSX</text>
+  <text x="144" y="244" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">TXT / MD / CSV</text>
+  <line x1="246" y1="205" x2="272" y2="205" stroke="#0D9488" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="276" y="140" width="192" height="130" rx="14" fill="#142D46" stroke="#0D9488" stroke-width="2"/>
+  <text x="372" y="188" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF">Readers</text>
+  <text x="372" y="220" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">local text extraction</text>
+  <text x="372" y="244" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">tables included</text>
+  <line x1="474" y1="205" x2="500" y2="205" stroke="#0D9488" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="504" y="140" width="192" height="130" rx="14" fill="#0F766E" stroke="#0D9488" stroke-width="2"/>
+  <text x="600" y="188" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF">Rule engine</text>
+  <text x="600" y="220" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">extract - consistency</text>
+  <text x="600" y="244" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">rejection - placeholders</text>
+  <line x1="702" y1="205" x2="728" y2="205" stroke="#0D9488" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="732" y="140" width="192" height="130" rx="14" fill="#142D46" stroke="#0D9488" stroke-width="2"/>
+  <text x="828" y="188" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF">Evidence report</text>
+  <text x="828" y="220" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">Markdown / JSON</text>
+  <text x="828" y="244" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">line numbers + quotes</text>
+  <line x1="930" y1="205" x2="956" y2="205" stroke="#0D9488" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="960" y="140" width="192" height="130" rx="14" fill="#7F1D1D" stroke="#0D9488" stroke-width="2"/>
+  <text x="1056" y="188" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF">CI gate</text>
+  <text x="1056" y="220" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">exit code 0 / 1 / 2</text>
+  <text x="1056" y="244" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#CBD5E1">pre-submission check</text>
+  <text x="48" y="330" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#F59E0B">No upload - No external API - No API key: the document never leaves your machine.</text>
+</svg>
