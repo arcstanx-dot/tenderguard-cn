@@ -307,7 +307,7 @@ def test_run_check_no_shell_and_no_source_mutation(tmp_path):
     proc = subprocess.run(
         [sys.executable, str(ROOT / "skills/tenderguard-cn/scripts/run_check.py"),
          "compare", str(tender), str(bid), "--strict"],
-        capture_output=True, text=True, timeout=60,
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
         env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
     )
     assert proc.returncode == 0, proc.stderr
@@ -326,7 +326,7 @@ def test_run_check_failure_not_rewritten_as_success(tmp_path):
     proc = subprocess.run(
         [sys.executable, str(ROOT / "skills/tenderguard-cn/scripts/run_check.py"),
          "check", str(tmp_path / "missing.pdf")],
-        capture_output=True, text=True, timeout=60,
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
         env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
     )
     assert proc.returncode == 2

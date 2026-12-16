@@ -75,7 +75,7 @@ def test_run_check_check_sample_outputs_json():
     proc = subprocess.run(
         [sys.executable, str(RUN_CHECK), "check",
          str(ROOT / "examples" / "sample_bid.md")],
-        capture_output=True, text=True, timeout=60,
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
         env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
     )
     assert proc.returncode == 1  # 样例含占位符高危
@@ -90,7 +90,7 @@ def test_run_check_compare_sample_outputs_json():
         [sys.executable, str(RUN_CHECK), "compare",
          str(ROOT / "examples" / "sample_tender.md"),
          str(ROOT / "examples" / "sample_bid.md")],
-        capture_output=True, text=True, timeout=60,
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
         env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
     )
     assert proc.returncode == 1  # 样例对照含高危
@@ -108,7 +108,7 @@ def test_run_check_missing_file_exit_2():
     proc = subprocess.run(
         [sys.executable, str(RUN_CHECK), "check",
          str(ROOT / "examples" / "does-not-exist.md")],
-        capture_output=True, text=True, timeout=60,
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
         env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
     )
     assert proc.returncode == 2
