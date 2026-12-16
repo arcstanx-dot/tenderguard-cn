@@ -40,10 +40,12 @@ TenderGuard-CN 是一个在本地运行的招投标文件检查工具。
 
 ```bash
 pip install tenderguard-cn
-tenderguard --version
+tenderguard demo
 ```
 
-想跑自带样例需克隆仓库（样例文件在仓库里，不在 PyPI 包中）：
+`demo` 直接跑内置虚构招标/投标样例（故意埋了超限价、大小写不一致、
+工期超期、占位符），不用克隆仓库、不用真实文件。更完整的样例
+文件在仓库里：
 
 ```bash
 git clone https://github.com/arcstanx-dot/tenderguard-cn.git
@@ -118,7 +120,7 @@ tenderguard check path/to/your-bid.docx --out report.md
 
 `tenderguard compare tender.pdf bid.docx` 逐项对照结构化要求与响应（项目名/编号/标段、限价 vs 总价、大小写金额、工期、有效期、保证金、关键人员、占位符），报告以**覆盖表**开头：招标值、投标值、状态（一致/不一致/未抽到/未检查）与双向证据行号。未抽到/未检查绝不显示为通过，每条发现带具体整改建议。
 
-多文件投标（商务标/技术标/报价表分文件）用 `--bid-extra` 传入（可重复传入）：字段逐文件抽取、补主投标文件缺项并标注来源文件，不拼接文本；同一字段在不同分文件取值不同会报提醒。答疑/变更文件用 `--amendment` 传入（可重复传入）：无冲突的新截止时间/限价覆盖原要求并在报告注明；多份答疑数值冲突不自动取舍、需人工确认；工期/保证金/有效期/人员/资质等未支持字段的变更会标记并降级相关高危。**多标段护栏**：标段冲突或无法隔离时，依赖标段的规则跳过标未检查，绝不跨标段比较；`--section` 仅在双方都明确同一标段时解锁。报告带 `coverage_status`，`--strict` 时 partial 退出码 `1`。示例见 [examples/sample_compare_report.md](examples/sample_compare_report.md)。
+多文件投标（商务标/技术标/报价表分文件）用 `--bid-extra` 传入（可重复传入）：字段逐文件抽取、补主投标文件缺项并标注来源文件，不拼接文本；同一同语义字段（总价/工期/编号/投标人/保证金/有效期/人员等）在不同分文件取值不同会报 TG-C007，相关覆盖项改未检查、覆盖 partial；异标段附加文件排除不合并（TG-G006），不跨标段拼接。采购预算不等于最高限价：仅有预算时不报超限价，超预算单独报 TG-A007 且限价项未检查。DOCX/XLSX 横向表按表头列映射（单数据行），表头不作字段值，多数据行歧义不自动抽取并报 partial。答疑/变更文件用 `--amendment` 传入（可重复传入）：先判适用标段，异标段答疑不覆盖本标段（TG-G005），范围不明不自动覆盖；无冲突的新截止时间/限价覆盖原要求并在报告注明；多份答疑限价冲突时限价覆盖项为未检查（TG-G003）、不自动取舍、需人工确认；工期/保证金/有效期/人员/资质等未支持字段的变更会标记并降级相关高危。**多标段护栏**：标段冲突或无法隔离时，依赖标段的规则跳过标未检查，绝不跨标段比较；`--section` 仅在双方都明确同一标段时解锁。报告带 `coverage_status`，`--strict` 时 partial 退出码 `1`。示例见 [examples/sample_compare_report.md](examples/sample_compare_report.md)。
 
 ## 命令行用法
 
@@ -191,7 +193,7 @@ print(render_compare_markdown(compared))
 
 ## 测试与可靠性
 
-**160 项测试**覆盖金额解析、一致性冲突、占位符、废标条款、日期抽取（含时刻未指定）、读取器（GBK、空/二进制、DOCX 原生顺序、混合扫描 PDF）、CLI 退出码、JSON、文档角色、解析完整性护栏与招投标对照，每项检查带误报防线用例。CI 跑 Ubuntu Python 3.10/3.11/3.12 与 Windows Python 3.12（含中文文件名冒烟），冒烟断言退出码 `1`/`0`/`2`。每条发现带稳定规则编号（如 `TG-A002`，见 docs/rules.md）；JSON 输出带 `schema_version: 1.0`，结构见 schemas/ 下的 JSON Schema。不宣称覆盖率或准确率。
+**184 项测试**覆盖金额解析、一致性冲突、占位符、废标条款、日期抽取（含时刻未指定）、读取器（GBK、空/二进制、DOCX 原生顺序、混合扫描 PDF）、CLI 退出码、JSON、文档角色、解析完整性护栏与招投标对照，每项检查带误报防线用例。CI 跑 Ubuntu Python 3.10/3.11/3.12 与 Windows Python 3.12（含中文文件名冒烟），冒烟断言退出码 `1`/`0`/`2`。每条发现带稳定规则编号（如 `TG-A002`，见 docs/rules.md）；JSON 输出带 `schema_version: 1.0`，结构见 schemas/ 下的 JSON Schema。不宣称覆盖率或准确率。
 
 ```bash
 pip install -e '.[dev,all]'
