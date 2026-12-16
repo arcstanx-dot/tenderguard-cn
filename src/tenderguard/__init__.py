@@ -4,10 +4,11 @@ Deterministic rules only. No network access, no external API, no API key:
 documents never leave the local machine.
 """
 
-__version__ = "0.2.6"
+__version__ = "0.3.0"
 
 from .amounts import cn_amount_to_yuan
 from .compare import compare_files, compare_texts, render_compare_markdown
+from .html_report import render_compare_html, render_html
 from .readers import TenderGuardError, read_document
 from .report import check_file, check_text, render_markdown
 from .roles import detect_role
@@ -19,6 +20,8 @@ __all__ = [
     "compare_files",
     "compare_texts",
     "render_compare_markdown",
+    "render_html",
+    "render_compare_html",
     "check_text",
     "cn_amount_to_yuan",
     "detect_role",

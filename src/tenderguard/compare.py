@@ -33,6 +33,7 @@ from .consistency import (
 from .extract import extract_dates, scan_rejection_clauses
 from .readers import TenderGuardError, read_document_with_meta
 from .report import _parse_status
+from .rules import assign_rule_ids
 from .roles import ROLE_LABELS, detect_role
 from .text import (
     clean_text,
@@ -376,7 +377,11 @@ _STATUS_CN = {
 def _evidence(field: dict | None) -> dict | None:
     if not field:
         return None
-    return {"value": field["display"], "line": field["line"], "evidence": field["evidence"]}
+    out = {"value": field["display"], "line": field["line"],
+           "evidence": field["evidence"]}
+    if field.get("source_file"):
+        out["source_file"] = field["source_file"]
+    return out
 
 
 def _finding(severity, rule, title, detail, suggestion, tender_f, bid_f):
@@ -421,6 +426,7 @@ def compare_texts(
     bid_meta: dict | None = None,
     section: str | None = None,
     strict: bool = False,
+    bid_extras: list[tuple] | None = None,
 ) -> dict:
     """Compare tender requirements against bid responses.
 
@@ -440,6 +446,70 @@ def compare_texts(
     bid_text = clean_text(bid_text)
     tender = extract_tender(tender_text)
     bid = extract_bid(bid_text)
+    for field in bid.values():
+        if field:
+            field["source_file"] = display(bid_source)
+
+    # --- Multi-file bid package （商务标/技术标/报价表分文件） ----------
+    # Fields are extracted per file and merged by filling gaps only;
+    # texts are never concatenated, and every field keeps the name of
+    # the file it came from.  A field stated differently in two bid
+    # files is reported, not silently resolved.
+    bid_extra_infos: list[dict] = []
+    bid_extra_texts: list[tuple[str, str]] = []
+    extra_conflicts: list[dict] = []
+    _CONFLICT_FIELDS = {
+        "project_name": ("项目名称", normalize_name),
+        "project_code": ("项目编号", normalize_name),
+        "total_price": ("投标总价", lambda v: round(float(v), 2)),
+    }
+    for entry in bid_extras or []:
+        source, etext = entry[0], entry[1]
+        emeta = entry[2] if len(entry) > 2 else None
+        etext = clean_text(etext)
+        bid_extra_texts.append((display(source), etext))
+        responses = extract_bid(etext)
+        for field in responses.values():
+            if field:
+                field["source_file"] = display(source)
+        e_parse = _parse_status(etext, emeta)
+        if e_parse["status"] != "ok" and not e_parse["pages"] \
+                and e_parse["nonspace_characters"] > 0:
+            # A short text extra (e.g. a one-page quotation sheet) is
+            # legitimately brief; only scanned-image (paged, near-empty)
+            # or empty extras count as incompletely parsed.
+            e_parse = {**e_parse, "status": "ok", "message": None}
+        bid_extra_infos.append({
+            "source": display(source),
+            "role": detect_role(etext),
+            "parse_status": e_parse,
+            "responses": responses,
+        })
+        for key, field in responses.items():
+            if not field:
+                continue
+            if not bid.get(key):
+                bid[key] = field
+            elif key in _CONFLICT_FIELDS:
+                label, norm = _CONFLICT_FIELDS[key]
+                if norm(bid[key]["value"]) != norm(field["value"]):
+                    extra_conflicts.append({
+                        "severity": "warning", "category": "compare",
+                        "rule": "bid_extra_conflict",
+                        "title": f"多文件投标{label}不一致",
+                        "detail": (
+                            f"{label}在 {bid[key].get('source_file', bid_source)} 为"
+                            f"「{bid[key]['display']}」，在 {display(source)} 为"
+                            f"「{field['display']}」。对照按主投标文件数值执行，"
+                            "请人工确认以哪份为准。"),
+                        "suggestion": f"统一各投标分文件的{label}后重新对照。",
+                        "values": [
+                            f"{bid[key].get('source_file', bid_source)}：{bid[key]['display']}",
+                            f"{display(source)}：{field['display']}",
+                        ],
+                        "tender": None, "bid": _evidence(field),
+                        "occurrences": [],
+                    })
 
     warnings: list[str] = []
     tender_role = detect_role(tender_text)
@@ -534,6 +604,12 @@ def compare_texts(
     # and reported as not checked rather than risking a false verdict.
     tender_sections = detect_sections(tender_text)
     bid_sections = detect_sections(bid_text)
+    _seen_section_ids = {s["id"] for s in bid_sections}
+    for _src, _etext in bid_extra_texts:
+        for _sec in detect_sections(_etext):
+            if _sec["id"] not in _seen_section_ids:
+                _seen_section_ids.add(_sec["id"])
+                bid_sections.append({**_sec, "source_file": _src})
     tender_section_ids = {s["id"] for s in tender_sections}
     bid_section_ids = {s["id"] for s in bid_sections}
     requested_section = normalize_section(section) if section else None
@@ -773,7 +849,13 @@ def compare_texts(
 
     placeholders = extract_placeholders(bid_text)
     quoted_lines = template_section_lines(bid_text)
-    real = [o for o in placeholders if o["line"] not in quoted_lines]
+    real = [{**o, "source_file": display(bid_source)}
+            for o in placeholders if o["line"] not in quoted_lines]
+    for _src, _etext in bid_extra_texts:
+        _quoted = template_section_lines(_etext)
+        real += [{**o, "source_file": _src}
+                 for o in extract_placeholders(_etext)
+                 if o["line"] not in _quoted]
     if real:
         first = real[0]
         ph_field = {"value": first["value"], "display": f"{len(real)} 处占位符",
@@ -888,6 +970,8 @@ def compare_texts(
             "tender": None, "bid": None, "occurrences": [],
         })
 
+    findings += extra_conflicts
+
     _REQUIRED_ITEMS = [
         "project_name", "project_code", "section", "max_price", "amount_cn",
         "duration", "validity", "bond", "project_manager", "chief_engineer",
@@ -912,6 +996,10 @@ def compare_texts(
         for txt, meta in ((tender_text, tender_meta), (bid_text, bid_meta))
     ) or any(
         info["parse_status"].get("mixed_pages") for info in amendment_infos
+    ) or any(
+        info["parse_status"].get("mixed_pages")
+        or info["parse_status"]["status"] != "ok"
+        for info in bid_extra_infos
     )
     coverage_status = (
         "complete"
@@ -924,6 +1012,8 @@ def compare_texts(
         else "partial"
     )
 
+    findings = assign_rule_ids(findings)
+    assign_rule_ids(tender["rejection_clauses"])
     order = {"high": 0, "warning": 1, "notice": 2}
     findings.sort(key=lambda f: order.get(f["severity"], 3))
     summary = {
@@ -940,6 +1030,7 @@ def compare_texts(
     return {
         "tool": "tenderguard-cn",
         "version": __version__,
+        "schema_version": "1.0",
         "mode": "compare",
         "warnings": warnings,
         "tender": {
@@ -955,6 +1046,7 @@ def compare_texts(
             "parse_status": _parse_status(bid_text, bid_meta),
             "responses": bid,
         },
+        "bid_extras": bid_extra_infos,
         "amendments": amendment_infos,
         "overrides": overrides,
         "amendment_conflicts": amendment_conflicts,
@@ -975,8 +1067,15 @@ def compare_files(
     amendments: list[str | Path] | None = None,
     section: str | None = None,
     strict: bool = False,
+    bid_extras: list[str | Path] | None = None,
 ) -> dict:
-    """Read tender/bid (and optional amendment) files locally and compare."""
+    """Read tender/bid (and optional amendment) files locally and compare.
+
+    ``bid_extras`` are additional bid-package files （商务标/技术标/报价表）;
+    their fields fill gaps in the main bid file and keep their source
+    file name.  An unreadable extra marks the check incomplete
+    (exit ``2``) instead of being silently ignored.
+    """
     tender_p, bid_p = Path(tender_path), Path(bid_path)
     tender_text, tender_meta = read_document_with_meta(tender_p)
     bid_text, bid_meta = read_document_with_meta(bid_p)
@@ -991,6 +1090,14 @@ def compare_files(
             # whole comparison or silently ignoring the amendment.
             text, meta = "", {"format": p.suffix.lstrip("."), "pages": None}
         amendment_texts.append((p.name, text, meta))
+    extra_texts = []
+    for path in bid_extras or []:
+        p = Path(path)
+        try:
+            text, meta = read_document_with_meta(p)
+        except TenderGuardError:
+            text, meta = "", {"format": p.suffix.lstrip("."), "pages": None}
+        extra_texts.append((p.name, text, meta))
     return compare_texts(
         tender_text,
         bid_text,
@@ -1001,6 +1108,7 @@ def compare_files(
         bid_meta=bid_meta,
         section=section,
         strict=strict,
+        bid_extras=extra_texts,
     )
 
 
@@ -1025,6 +1133,8 @@ def render_compare_markdown(result: dict) -> str:
         f"- 投标文件：{result['bid']['source']}"
         f"（识别角色：{ROLE_LABELS.get(result['bid']['role']['role'], '未知')}）",
     ]
+    for info in result.get("bid_extras", []):
+        lines.append(f"- 附加投标文件：{info['source']}")
     for info in result["amendments"]:
         lines.append(f"- 答疑/变更文件：{info['source']}")
     for warning in result["warnings"]:
@@ -1067,7 +1177,7 @@ def render_compare_markdown(result: dict) -> str:
     for finding in result["findings"]:
         lines.append(
             f"### [{_SEVERITY_CN.get(finding['severity'], finding['severity'])}] "
-            f"{finding['title']}"
+            f"{finding.get('rule_id', '')} {finding['title']}"
         )
         lines.append(f"  {finding['detail']}")
         if finding.get("tender"):
@@ -1075,7 +1185,8 @@ def render_compare_markdown(result: dict) -> str:
             lines.append(f"  - 招标侧第 {ev['line']} 行：{display(ev['evidence'], 180)}")
         if finding.get("bid"):
             ev = finding["bid"]
-            lines.append(f"  - 投标侧第 {ev['line']} 行：{display(ev['evidence'], 180)}")
+            src = f"（{ev['source_file']}）" if ev.get("source_file") else ""
+            lines.append(f"  - 投标侧{src}第 {ev['line']} 行：{display(ev['evidence'], 180)}")
         bid_line = finding["bid"]["line"] if finding.get("bid") else None
         for occ in finding.get("occurrences", []):
             if occ["line"] == bid_line:

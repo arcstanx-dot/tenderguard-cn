@@ -17,6 +17,7 @@ from pathlib import Path
 from . import __version__
 from .readers import SUPPORTED_SUFFIXES, TenderGuardError
 from .compare import compare_files, render_compare_markdown
+from .html_report import render_html
 from .report import check_file, render_markdown
 from .text import display
 
@@ -45,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--out",
         metavar="PATH",
         help="把报告写入文件（.json 后缀写 JSON，其余写 Markdown）；仍按发现等级返回退出码",
+    )
+    check.add_argument(
+        "--html",
+        metavar="PATH",
+        help="另写一份单文件 HTML 报告到 PATH（无外部资源，可双击打开）",
     )
     check.add_argument(
         "--fail-on",
@@ -88,6 +94,14 @@ def build_parser() -> argparse.ArgumentParser:
         "冲突时不自动取舍、需人工确认）",
     )
     compare.add_argument(
+        "--bid-extra",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="附加投标文件（商务标/技术标/报价表等，可重复传入）；"
+        "字段补主投标文件的缺项并标注来源文件，不拼接文本",
+    )
+    compare.add_argument(
         "--section",
         metavar="SECTION",
         help="指定标段（如 第一标段 / 1）：仅当双方都明确该标段且无其他标段"
@@ -100,6 +114,11 @@ def build_parser() -> argparse.ArgumentParser:
         "时退出码 1；解析不完整仍退出码 2（优先级最高）",
     )
     compare.add_argument("--json", action="store_true", help="以 JSON 输出完整结果")
+    compare.add_argument(
+        "--html",
+        metavar="PATH",
+        help="另写一份单文件 HTML 报告到 PATH（无外部资源，可双击打开）",
+    )
     compare.add_argument(
         "--out",
         metavar="PATH",
@@ -120,7 +139,7 @@ def _exit_code(result: dict, fail_on: str, strict: bool = False) -> int:
     for side in ("tender", "bid"):
         if isinstance(result.get(side), dict):
             statuses.append(result[side].get("parse_status", {}).get("status"))
-    for info in result.get("amendments", []):
+    for info in result.get("amendments", []) + result.get("bid_extras", []):
         if isinstance(info, dict):
             statuses.append(info.get("parse_status", {}).get("status"))
     if any(status not in (None, "ok") for status in statuses):
@@ -145,24 +164,30 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.command == "compare":
-        sources = [Path(args.tender), Path(args.bid)] + [Path(a) for a in args.amendment]
-        if args.out and any(
-            src.is_file() and Path(args.out).resolve() == src.resolve() for src in sources
-        ):
-            print("拒绝：--out 与源文件同路径，会覆盖源文件", file=sys.stderr)
-            return 2
+        sources = ([Path(args.tender), Path(args.bid)]
+                   + [Path(a) for a in args.amendment]
+                   + [Path(a) for a in args.bid_extra])
+        for target in (args.out, args.html):
+            if target and any(
+                src.is_file() and Path(target).resolve() == src.resolve()
+                for src in sources
+            ):
+                print("拒绝：输出路径与源文件同路径，会覆盖源文件", file=sys.stderr)
+                return 2
         try:
             result = compare_files(args.tender, args.bid, amendments=args.amendment,
-                               section=args.section, strict=args.strict)
+                               section=args.section, strict=args.strict,
+                               bid_extras=args.bid_extra)
         except TenderGuardError as exc:
             print(f"错误：{exc}", file=sys.stderr)
             return 2
         markdown = render_compare_markdown(result)
     else:
         source = Path(args.file)
-        if args.out and source.is_file() and Path(args.out).resolve() == source.resolve():
-            print("拒绝：--out 与源文件同路径，会覆盖源文件", file=sys.stderr)
-            return 2
+        for target in (args.out, args.html):
+            if target and source.is_file() and Path(target).resolve() == source.resolve():
+                print("拒绝：输出路径与源文件同路径，会覆盖源文件", file=sys.stderr)
+                return 2
         try:
             result = check_file(source, role=args.role)
         except TenderGuardError as exc:
@@ -171,6 +196,15 @@ def main(argv: list[str] | None = None) -> int:
         markdown = render_markdown(result)
     payload = json.dumps(result, ensure_ascii=False, indent=2)
 
+    if args.html:
+        html_path = Path(args.html)
+        try:
+            html_path.parent.mkdir(parents=True, exist_ok=True)
+            html_path.write_text(render_html(result), encoding="utf-8")
+        except OSError as exc:
+            print(f"写出失败：{display(args.html)}（{display(exc)}）", file=sys.stderr)
+            return 2
+        print(f"HTML 报告已写入 {display(args.html)}")
     if args.out:
         out_path = Path(args.out)
         content = payload if out_path.suffix.lower() == ".json" else markdown
@@ -188,6 +222,12 @@ def main(argv: list[str] | None = None) -> int:
         )
     elif args.json:
         print(payload)
+    elif args.html:
+        summary = result["summary"]
+        print(
+            f"高危 {summary['high']}，提醒 {summary['warning']}，"
+            f"废标条款 {summary['rejection_clauses']} 条"
+        )
     else:
         print(markdown)
     return _exit_code(result, args.fail_on, strict=args.strict)

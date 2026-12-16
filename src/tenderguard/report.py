@@ -15,6 +15,7 @@ from .extract import (
 )
 from .readers import read_document_with_meta
 from .roles import resolve_role
+from .rules import assign_rule_ids
 from .text import clean_text, display
 
 _SEVERITY_CN = {"high": "高危", "warning": "提醒", "notice": "关注"}
@@ -142,6 +143,7 @@ def check_text(
         skipped_rules.append(
             {
                 "rule": "formal_checklist",
+                "rule_id": "TG-F001",
                 "label": "形式要件清单（签字/盖章/密封/偏离表等）",
                 "reason": (
                     f"文档角色为{role_info['label']}，形式要件仅适用于投标文件，"
@@ -150,9 +152,9 @@ def check_text(
             }
         )
 
-    findings = _dedupe_findings(findings)
+    findings = assign_rule_ids(_dedupe_findings(findings))
     dates, date_warnings = extract_dates(text)
-    rejection = scan_rejection_clauses(text)
+    rejection = assign_rule_ids(scan_rejection_clauses(text))
     summary = {
         "high": sum(1 for f in findings if f["severity"] == "high"),
         "warning": sum(1 for f in findings if f["severity"] == "warning"),
@@ -178,6 +180,7 @@ def check_text(
     return {
         "tool": "tenderguard-cn",
         "version": __version__,
+        "schema_version": "1.0",
         "source": display(source),
         "characters": len(text),
         "role": role_info,
@@ -293,7 +296,8 @@ def render_markdown(result: dict) -> str:
         values = " vs ".join(display(v, 80) for v in finding["values"])
         lines.append(
             f"### [{_SEVERITY_CN.get(finding['severity'], finding['severity'])}] "
-            f"{finding['title']}" + (f"：{values}" if values else "")
+            f"{finding.get('rule_id', '')} {finding['title']}"
+            + (f"：{values}" if values else "")
         )
         if finding.get("detail"):
             lines.append(f"  {finding['detail']}")
