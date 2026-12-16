@@ -117,6 +117,10 @@
                         "ok",
                         "partial"
                     ]
+                },
+                "ambiguous_tables": {
+                    "minimum": 0,
+                    "type": "integer"
                 }
             },
             "required": [
