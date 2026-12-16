@@ -341,3 +341,10 @@ def test_oversized_text_not_silently_truncated():
     assert result["tender"]["parse_status"]["characters"] >= len(big_tender) - 10
     assert result["tender"]["parse_status"]["status"] == "ok"
     assert coverage(result, "max_price")["status"] == "consistent"
+
+
+def test_pyproject_license_is_spdx_not_deprecated_table():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'license = "MIT"' in text
+    assert "license = {" not in text
+    assert "License :: OSI Approved" not in text
