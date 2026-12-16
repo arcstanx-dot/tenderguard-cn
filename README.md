@@ -112,7 +112,7 @@ template / unknown, from title and chapter features. Bid-only rules run only for
 **coverage table** — tender value, bid value, status
 （一致 / 不一致 / 未抽到 / 未检查） and evidence lines on both sides. Unextracted and unchecked items are never shown as passed, and every finding carries a concrete fix suggestion.
 
-Amendments （答疑/变更） are added with `--amendment` (repeatable): an unconflicting new deadline or price cap overrides the original requirement and the override is stated; conflicting values across amendments are never auto-picked and need manual confirmation; changes to unsupported fields （工期/保证金/有效期/人员/资质） are flagged with related high findings downgraded. **Multi-section guard:** section-dependent rules are skipped as not-checked when sections conflict or cannot be isolated — never compared across sections; `--section` unlocks them only when both documents name that one section. Reports carry `coverage_status` (complete/partial); `--strict` exits `1` on partial coverage. Worked example:
+Multi-file bid packages （商务标/技术标/报价表分文件） are added with `--bid-extra` (repeatable): fields are extracted per file, fill gaps in the main bid file, and keep their source file name; texts are never concatenated, and a field stated differently across bid files is reported. Amendments （答疑/变更） are added with `--amendment` (repeatable): an unconflicting new deadline or price cap overrides the original requirement and the override is stated; conflicting values across amendments are never auto-picked and need manual confirmation; changes to unsupported fields （工期/保证金/有效期/人员/资质） are flagged with related high findings downgraded. **Multi-section guard:** section-dependent rules are skipped as not-checked when sections conflict or cannot be isolated — never compared across sections; `--section` unlocks them only when both documents name that one section. Reports carry `coverage_status` (complete/partial); `--strict` exits `1` on partial coverage. Worked example:
 [examples/sample_compare_report.md](examples/sample_compare_report.md).
 
 ## CLI Usage
@@ -127,6 +127,8 @@ tenderguard check bid.docx --strict # partial coverage exits 1
 tenderguard check bid.docx --role bid # pin the document role
 tenderguard compare tender.pdf bid.docx --out compare-report.md
 tenderguard compare tender.pdf bid.docx --amendment clarification.pdf
+tenderguard compare tender.pdf 商务标.docx --bid-extra 技术标.docx --bid-extra 报价表.xlsx
+tenderguard compare tender.pdf bid.docx --html report.html # single-file HTML, no external resources
 ```
 
 It is also a library:
@@ -193,8 +195,8 @@ reproduce with short, fictional, desensitised snippets. See
 
 ## Testing and Reliability
 
-**142 tests** cover amount parsing, consistency conflicts, placeholders,
-rejection clauses, date extraction (including unspecified times), readers (GBK, empty/binary, DOCX native order, mixed scanned PDFs), CLI exit codes, JSON output, document roles, parse-completeness guards and tender-vs-bid comparison, each check with a false-positive guard case. CI runs Python 3.10/3.11/3.12 and smoke-tests exit codes `1`/`0`/`2` on the bundled sample. No coverage or accuracy percentage is claimed.
+**156 tests** cover amount parsing, consistency conflicts, placeholders,
+rejection clauses, date extraction (including unspecified times), readers (GBK, empty/binary, DOCX native order, mixed scanned PDFs), CLI exit codes, JSON output validated against the published schemas (`schemas/check-v1.schema.json`, `schemas/compare-v1.schema.json`; output carries `schema_version: 1.0`), stable rule IDs (`TG-A002` etc., see [docs/rules.md](docs/rules.md)), HTML report escaping, multi-file bid packages, document roles, parse-completeness guards and tender-vs-bid comparison, each check with a false-positive guard case. CI runs Python 3.10/3.11/3.12 on Ubuntu plus Python 3.12 on Windows (including a Chinese-filename smoke test) and asserts exit codes `1`/`0`/`2` on the bundled sample. No coverage or accuracy percentage is claimed.
 
 ```bash
 pip install -e '.[dev,all]'

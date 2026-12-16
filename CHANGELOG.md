@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.3.0
+
+- Stable rule IDs: every finding now carries `rule_id` (e.g.
+  `TG-A002` total over cap, `TG-C001` project name, `TG-G001`
+  multi-section guard) alongside the original machine `rule` name.
+  Codes are never renumbered; the full table is in `docs/rules.md`.
+- Published JSON Schemas (`schemas/check-v1.schema.json`,
+  `schemas/compare-v1.schema.json`); JSON output carries `tool`,
+  `version` and `schema_version: "1.0"`. Sample and real-document
+  outputs are validated against the schemas in tests.
+- Single-file HTML reports: `check`/`compare --html report.html`
+  writes a self-contained page (inline CSS, no external resources,
+  document text escaped against markup injection) with coverage
+  status, findings, evidence and fix suggestions.
+- Multi-file bid packages: `compare --bid-extra` (repeatable) for
+  商务标/技术标/报价表 split files. Fields are extracted per file,
+  fill gaps in the main bid file, and keep their `source_file`;
+  texts are never concatenated, placeholders are scanned in every
+  file, and a field stated differently across bid files is reported
+  (`TG-C007`) instead of silently resolved.
+- CI: Windows job (Python 3.12, install + pytest + CLI smoke test
+  including a Chinese filename); workflow permissions pinned to
+  `contents: read`. Windows execution itself is verified by CI on
+  push, not claimed locally.
+- Verified locally on five real documents (aggregate only): check
+  outputs validate against the schema; a real tender/bid pair
+  compares consistent 4 / inconsistent 0 / not-extracted 6 /
+  not-checked 5 with partial coverage stated, its HTML report
+  generates with no external references, and the same pair with an
+  extra bid file keeps field source annotations.
+- Test suite grown from 142 to 156.
+
 ## 0.2.6
 
 Credibility fixes after the first public release:
