@@ -32,6 +32,7 @@ never renumbered or reused) plus the original machine `rule` name.
 | TG-A004 | 大写金额冲突 | `uppercase_amount_conflict` | 同一文件内大写金额出现两个以上不同金额 | high |
 | TG-A005 | 投标费率冲突 | `rate_conflict` | 同一文件内费率标签出现两个以上不同百分比 | high |
 | TG-A006 | 保证金金额不一致 | `bond_mismatch` | 投标文件保证金表述与招标要求金额不同（保函等形式需人工确认） | warning |
+| TG-A007 | 投标总价超过采购预算 | `total_over_budget` | 仅检出采购预算（无限价）且投标总价超预算；预算不等于限价，需人工确认 | high |
 | TG-R001 | 工期超过招标要求 | `duration_over` | 投标工期/服务期响应长于招标要求 | high |
 | TG-R001 | 工期冲突 | `duration_conflict` | 同一文件内工期标签同单位出现两个以上不同值 | high |
 | TG-R002 | 投标有效期短于招标要求 | `validity_short` | 投标有效期响应短于招标要求 | high |
@@ -44,6 +45,8 @@ never renumbered or reused) plus the original machine `rule` name.
 | TG-G002 | 答疑变更未自动应用 | `amendment_unhandled` | 答疑变更涉及工期/保证金/有效期/人员/资质，未自动应用，需人工确认 | warning |
 | TG-G003 | 多份答疑数值冲突 | `amendment_conflict` | 多份答疑对限价/截止时间给出不同数值，不自动取一 | warning |
 | TG-G004 | 答疑/变更覆盖 | `amendment_override` | 答疑新限价/截止时间覆盖原招标数值，对照按变更后数值执行 | notice |
+| TG-G005 | 异标段答疑未应用 | `amendment_excluded_section` | 答疑标段与对照标段不一致，其限价/截止时间未覆盖本标段 | notice |
+| TG-G006 | 异标段附加投标文件未合并 | `bid_extra_excluded_section` | 附加投标文件标段不一致，字段未合并（不跨标段拼接） | notice |
 
 ## 1. Rejection-risk clauses / 废标风险条款
 
@@ -161,7 +164,10 @@ are never shown as passed.
 | `project_name_mismatch` / `project_code_mismatch` / `section_mismatch` | high | Normalised values differ （第一标段 = 第1标段； spaces/punctuation/full-half width ignored) |
 | `multi_section_guard` | warning | Section conflict or mixed sections that cannot be isolated: section-dependent rules （限价/工期/保证金/关键人员） skipped as not-checked, never compared across sections |
 | `amendment_unhandled_*` / `amendment_conflict` | warning | Amendment changes an unsupported field, or amendments conflict on cap/deadline: not auto-applied/auto-picked, manual confirmation required |
-| `total_over_cap` | high | Bid total > price cap （最高限价/招标控制价， falling back to budget); 元/万元/亿元 aware |
+| `total_over_cap` | high | Bid total > explicit price cap （最高限价/招标控制价 only — budget is never a cap); 元/万元/亿元 aware |
+| `total_over_budget` | high | No explicit cap, only 采购预算， and bid total exceeds it: reported separately (`TG-A007`), cap item stays `not_checked`, manual confirmation required |
+| `amendment_excluded_section` / `bid_extra_excluded_section` | notice | Amendment / extra bid file explicitly belongs to another section: excluded, never merged or applied across sections |
+| `bid_extra_conflict` | warning | Same-semantic field （总价/工期/编号/投标人/保证金/有效期/人员等） differs across bid files: mapped coverage items become `not_checked`, coverage partial |
 | `amount_cn_mismatch` | high | Arabic total ≠ Chinese uppercase amount |
 | `duration_over` | high | Bid duration/service period > tender requirement （月≈30天，年≈365天） |
 | `validity_short` | high | Bid validity < tender requirement |
@@ -180,8 +186,13 @@ order given.
 招标要求与投标响应结构化抽取后逐项对照，双向证据+整改建议；覆盖表
 状态分一致/不一致/未抽到/未检查，未抽到与未检查绝不计为通过。
 名称归一化去空格/标点/全半角，标段第一标段=第1标段；金额支持
-元/万元/亿元；工期月≈30天。答疑/变更文件的新截止时间/限价覆盖
-原招标数值并注明。资质是否满足只列人工核查，不自动判定。
+元/万元/亿元；工期月≈30天。答疑先判适用标段：异标段答疑不覆盖
+本标段（TG-G005），范围不明不自动覆盖，多份答疑限价冲突时限价
+覆盖项为未检查（TG-G003）。采购预算与最高限价分离：仅有预算时
+不报超限价，超预算单独报 TG-A007 且限价项未检查。多文件同语义
+字段冲突（TG-C007）使相关覆盖项未检查、覆盖 partial。DOCX/XLSX
+横向表按表头列映射（单数据行），表头不作字段值，多数据行歧义
+不自动抽取并报 partial。资质是否满足只列人工核查，不自动判定。
 
 ## Reporting a wrong rule / 报告规则问题
 

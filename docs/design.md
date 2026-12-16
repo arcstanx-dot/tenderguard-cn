@@ -27,6 +27,9 @@ only when pypdf is absent.
 No dates are promised; order reflects current intent.
 
 - [x] PyPI release (v0.3.1)
+- [x] Credibility hardening (v0.4.0): amendment section scope,
+      multi-file conflict coverage, budget/cap separation, pure-JSON
+      stdout, DOCX/XLSX header-row mapping, built-in `demo`
 - [ ] More consistency labels (contact, phone, unified social credit
       code, certificate numbers)
 - [x] Cross-document checks (tender vs. bid comparison, v0.2.0)

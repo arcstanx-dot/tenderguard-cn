@@ -5,7 +5,7 @@
 ## `tenderguard`
 
 ```text
-usage: tenderguard [-h] [--version] {check,compare} ...
+usage: tenderguard [-h] [--version] {check,compare,demo} ...
 ```
 
 | Option | Meaning |
@@ -25,7 +25,7 @@ usage: tenderguard check [-h] [--json] [--html PATH] [--out PATH]
 | Argument | Meaning |
 | --- | --- |
 | `file` | Document to check. Supported: `.txt`, `.md`, `.markdown`, `.csv`, `.pdf`, `.docx`, `.xlsx` |
-| `--json` | Print the full result as JSON instead of a Markdown report |
+| `--json` | Print the full result as JSON instead of a Markdown report. Stdout stays pure JSON even with `--html`/`--out`; human notices go to stderr |
 | `--html PATH` | Also write a single-file HTML report to `PATH` (inline CSS only, no external resources; document text is escaped). Refuses to overwrite a source file |
 | `--out PATH` | Write the report to `PATH` (`.json` suffix writes JSON, anything else Markdown). The exit code still reflects findings |
 | `--fail-on {high,warning,never}` | Exit `1` when a finding at or above this level exists. Default `high`; `never` reports without blocking on findings (incomplete parsing still exits `2`) |
@@ -45,7 +45,7 @@ usage: tenderguard check [-h] [--json] [--html PATH] [--out PATH]
 ```json
 {
   "tool": "tenderguard-cn",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "schema_version": "1.0",
   "source": "sample_tender.md",
   "characters": 673,
@@ -84,6 +84,18 @@ is published as [`schemas/check-v1.schema.json`](../schemas/check-v1.schema.json
 and [`schemas/compare-v1.schema.json`](../schemas/compare-v1.schema.json);
 JSON output carries `tool`, `version` and `schema_version: "1.0"`.
 
+## `tenderguard demo`
+
+```text
+usage: tenderguard demo [-h] [--json] [--html PATH] [--out PATH]
+```
+
+Runs a built-in fictional tender/bid pair with seeded problems
+(over cap, uppercase-amount mismatch, duration over, placeholder)
+so a PyPI install can be tried without cloning the repository or
+using any real document. Exit code is always `0` (`2` only if an
+output file cannot be written). `--json` prints pure JSON.
+
 ## Library API
 
 ```python
@@ -109,8 +121,8 @@ usage: tenderguard compare [-h] [--amendment PATH] [--bid-extra PATH]
 | --- | --- |
 | `tender` | Tender document （招标文件） |
 | `bid` | Bid document （投标文件） |
-| `--amendment PATH` | Clarification / amendment document （答疑/变更文件）; repeatable. An unconflicting new submission deadline or price cap overrides the original requirement and the override is reported; conflicting values across amendments are reported for manual confirmation and never auto-picked. Changes to unsupported fields （工期/保证金/有效期/人员/资质） flag possibly-unhandled changes and downgrade related high findings |
-| `--bid-extra PATH` | Additional bid-package file （商务标/技术标/报价表）; repeatable. Fields are extracted per file, fill gaps in the main bid file, and keep their `source_file`; texts are never concatenated. A field stated differently across bid files is reported as `TG-C007`. An unreadable extra marks the check incomplete (exit `2`) |
+| `--amendment PATH` | Clarification / amendment document （答疑/变更文件）; repeatable. The amendment's section scope is judged first: another section's amendment is excluded (`TG-G005`), an unclear scope is never auto-applied, and an unconflicting new submission deadline or price cap overrides the original requirement with the override reported; conflicting values across amendments make the cap item `not_checked` (`TG-G003`) and are never auto-picked. Changes to unsupported fields （工期/保证金/有效期/人员/资质） flag possibly-unhandled changes and downgrade related high findings |
+| `--bid-extra PATH` | Additional bid-package file （商务标/技术标/报价表）; repeatable. Fields are extracted per file, fill gaps in the main bid file, and keep their `source_file`; texts are never concatenated. A same-semantic field （总价/工期/编号/投标人/保证金/有效期/人员等） stated differently across bid files is reported as `TG-C007`, its coverage items become `not_checked` and coverage is partial; an extra explicitly from another section is excluded (`TG-G006`), never spliced across sections. An unreadable extra marks the check incomplete (exit `2`) |
 | `--html PATH` | Also write a single-file HTML report to `PATH` (inline CSS only, no external resources; document text is escaped). Refuses to overwrite a source file |
 | `--section SECTION` | Pin one section （第一标段 / 1). Section-dependent rules run only when both documents explicitly name exactly that section; otherwise they are skipped as not-checked |
 | `--strict` | Exit `1` when `coverage_status` is `partial` (required items not extracted/checked, unhandled amendment change, or section guard skip). Incomplete parsing still exits `2` and takes priority |
@@ -126,7 +138,7 @@ warns that the files may be swapped and still compares in the order given.
 ```json
 {
   "tool": "tenderguard-cn",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "schema_version": "1.0",
   "mode": "compare",
   "warnings": ["..."],
