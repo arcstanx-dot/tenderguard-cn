@@ -30,5 +30,5 @@ def test_empty_file_rejected(tmp_path):
 
 def test_missing_dependency_hint_is_actionable():
     err = _missing("pdf", "pypdf")
-    assert "pip install '.[pdf]'" in str(err)
-    assert "尚未发布到 PyPI" in str(err)
+    assert "pip install 'tenderguard-cn[pdf]'" in str(err)
+    assert "尚未发布到 PyPI" not in str(err)

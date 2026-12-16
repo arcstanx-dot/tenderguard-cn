@@ -12,6 +12,7 @@
 **本地检查招投标文件，让每一项风险发现有据可查。**
 
 [![CI](https://github.com/arcstanx-dot/tenderguard-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/arcstanx-dot/tenderguard-cn/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/tenderguard-cn.svg)](https://pypi.org/project/tenderguard-cn/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-142D46.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0D9488.svg)](LICENSE)
 
@@ -33,14 +34,20 @@ TenderGuard-CN 是一个在本地运行的招投标文件检查工具。
 
 ## 快速开始
 
-需要 Python 3.10+，核心文本检查零依赖。尚未发布到 PyPI，从源码安装。
+需要 Python 3.10+，核心文本检查零依赖。从 PyPI 安装：
 没用过 Python 的 Windows 用户请看
 [Windows 快速上手（小白版）](docs/windows-quickstart.md)。
 
 ```bash
+pip install tenderguard-cn
+tenderguard --version
+```
+
+想跑自带样例需克隆仓库（样例文件在仓库里，不在 PyPI 包中）：
+
+```bash
 git clone https://github.com/arcstanx-dot/tenderguard-cn.git
 cd tenderguard-cn
-pip install.
 tenderguard check examples/sample_tender.md
 echo $? # 1 — 样例故意埋入了不一致
 tenderguard compare examples/sample_tender.md examples/sample_bid.md
@@ -51,16 +58,27 @@ tenderguard compare examples/sample_tender.md examples/sample_bid.md
 PDF / DOCX / XLSX 解析是可选依赖，按需安装：
 
 ```bash
-pip install '.[pdf]' # pypdf（BSD 许可）
-pip install '.[docx]' # python-docx（含表格抽取）
-pip install '.[xlsx]' # openpyxl
-pip install '.[all]' # 一次装齐
+pip install 'tenderguard-cn[pdf]' # pypdf（BSD 许可）
+pip install 'tenderguard-cn[docx]' # python-docx（含表格抽取）
+pip install 'tenderguard-cn[xlsx]' # openpyxl
+pip install 'tenderguard-cn[all]' # 一次装齐
 ```
 
 > [!NOTE]
-> PyMuPDF 是可选的 `.[pdf-mupdf]` extra，仅在没有 pypdf 时使用。它是 AGPL/商业双许可，因此不作默认依赖；商用前请核对许可条款。
+> PyMuPDF 是可选的 `tenderguard-cn[pdf-mupdf]` extra，仅在没有 pypdf 时使用。它是 AGPL/商业双许可，因此不作默认依赖；商用前请核对许可条款。
 
-缺可选依赖时工具会给出源码安装提示，不会抛导入堆栈。然后检查你自己的文件：
+缺可选依赖时工具会给出确切的 `pip install` 命令，不会抛导入堆栈。
+
+从源码安装（开发用，或连不上 PyPI 时）：
+
+```bash
+git clone https://github.com/arcstanx-dot/tenderguard-cn.git
+cd tenderguard-cn
+pip install .
+pip install '.[all]' # PDF / DOCX / XLSX 支持
+```
+
+然后检查你自己的文件：
 
 ```bash
 tenderguard check path/to/your-bid.docx --out report.md
@@ -80,9 +98,9 @@ tenderguard check path/to/your-bid.docx --out report.md
 | 格式 | 依赖 | 说明 |
 | --- | --- | --- |
 | `.txt` `.md` `.markdown` `.csv` | 无 | UTF-8 / GBK 自动识别 |
-| `.pdf` | `.[pdf]`（pypdf） | 需要文本层；扫描/空白页逐页列出页码，覆盖标 partial |
-| `.docx` | `.[docx]`（python-docx） | 段落与表格按文档原生顺序抽取 |
-| `.xlsx` | `.[xlsx]`（openpyxl） | 逐表抽取单元格文本 |
+| `.pdf` | `tenderguard-cn[pdf]`（pypdf） | 需要文本层；扫描/空白页逐页列出页码，覆盖标 partial |
+| `.docx` | `tenderguard-cn[docx]`（python-docx） | 段落与表格按文档原生顺序抽取 |
+| `.xlsx` | `tenderguard-cn[xlsx]`（openpyxl） | 逐表抽取单元格文本 |
 
 证据行号指抽取后文本的行号（一段落/一表格行/一电子表格行对应一行），不是 PDF 页码；凭证据原文可在原文件中定位。
 
@@ -161,7 +179,7 @@ print(render_compare_markdown(compared))
 
 ## Agent Skill
 
-仓库自带 skill：[`skills/tenderguard-cn/`](skills/tenderguard-cn/SKILL.md)。确定性引擎跑机械检查并给证据行，agent 负责语义与整改清单。把 skill 目录复制到 agent 的 skills 文件夹，再按上面从源码安装引擎（PDF/DOCX/XLSX 加 `pip install '.[all]'`）。CLI 是唯一事实源。
+仓库自带 skill：[`skills/tenderguard-cn/`](skills/tenderguard-cn/SKILL.md)。确定性引擎跑机械检查并给证据行，agent 负责语义与整改清单。把 skill 目录复制到 agent 的 skills 文件夹，再用 `pip install 'tenderguard-cn[all]'` 安装引擎（含 PDF/DOCX/XLSX 支持）。CLI 是唯一事实源。
 
 ## 隐私与安全
 
@@ -173,7 +191,7 @@ print(render_compare_markdown(compared))
 
 ## 测试与可靠性
 
-**156 项测试**覆盖金额解析、一致性冲突、占位符、废标条款、日期抽取（含时刻未指定）、读取器（GBK、空/二进制、DOCX 原生顺序、混合扫描 PDF）、CLI 退出码、JSON、文档角色、解析完整性护栏与招投标对照，每项检查带误报防线用例。CI 跑 Ubuntu Python 3.10/3.11/3.12 与 Windows Python 3.12（含中文文件名冒烟），冒烟断言退出码 `1`/`0`/`2`。每条发现带稳定规则编号（如 `TG-A002`，见 docs/rules.md）；JSON 输出带 `schema_version: 1.0`，结构见 schemas/ 下的 JSON Schema。不宣称覆盖率或准确率。
+**160 项测试**覆盖金额解析、一致性冲突、占位符、废标条款、日期抽取（含时刻未指定）、读取器（GBK、空/二进制、DOCX 原生顺序、混合扫描 PDF）、CLI 退出码、JSON、文档角色、解析完整性护栏与招投标对照，每项检查带误报防线用例。CI 跑 Ubuntu Python 3.10/3.11/3.12 与 Windows Python 3.12（含中文文件名冒烟），冒烟断言退出码 `1`/`0`/`2`。每条发现带稳定规则编号（如 `TG-A002`，见 docs/rules.md）；JSON 输出带 `schema_version: 1.0`，结构见 schemas/ 下的 JSON Schema。不宣称覆盖率或准确率。
 
 ```bash
 pip install -e '.[dev,all]'

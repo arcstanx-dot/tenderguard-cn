@@ -12,6 +12,7 @@
 **Offline, evidence-backed linting for Chinese tender and bid documents.**
 
 [![CI](https://github.com/arcstanx-dot/tenderguard-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/arcstanx-dot/tenderguard-cn/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/tenderguard-cn.svg)](https://pypi.org/project/tenderguard-cn/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-142D46.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0D9488.svg)](LICENSE)
 
@@ -33,12 +34,20 @@ This is still an early release. Some fields may not be extracted, scanned pages 
 
 ## Quick Start
 
-Requires Python 3.10+. The core text checks have zero dependencies. TenderGuard-CN is not on PyPI yet — install from source:
+Requires Python 3.10+. The core text checks have zero dependencies.
+Install from PyPI:
+
+```bash
+pip install tenderguard-cn
+tenderguard --version
+```
+
+To try the bundled samples, clone the repository (the sample files live
+there, not in the PyPI package):
 
 ```bash
 git clone https://github.com/arcstanx-dot/tenderguard-cn.git
 cd tenderguard-cn
-pip install.
 tenderguard check examples/sample_tender.md
 echo $? # 1 — the sample contains seeded inconsistencies on purpose
 
@@ -51,19 +60,31 @@ The bundled sample is a fictional tender with five seeded high-severity problems
 PDF / DOCX / XLSX parsing uses optional dependencies, installed on demand:
 
 ```bash
-pip install '.[pdf]' # pypdf (BSD-licensed)
-pip install '.[docx]' # python-docx (tables included)
-pip install '.[xlsx]' # openpyxl
-pip install '.[all]' # everything
+pip install 'tenderguard-cn[pdf]' # pypdf (BSD-licensed)
+pip install 'tenderguard-cn[docx]' # python-docx (tables included)
+pip install 'tenderguard-cn[xlsx]' # openpyxl
+pip install 'tenderguard-cn[all]' # everything
 ```
 
 > [!NOTE]
-> PyMuPDF is available as the optional `.[pdf-mupdf]` extra and is used
+> PyMuPDF is available as the optional `tenderguard-cn[pdf-mupdf]` extra and is used
 > only when pypdf is absent. PyMuPDF is AGPL/commercial dual-licensed,
 > so it is never the default dependency; check its licence terms before
 > using it in a commercial product.
 
-If an optional dependency is missing, the tool prints a source-install hint instead of a traceback. Then check your own document:
+If an optional dependency is missing, the tool prints the exact
+`pip install` command instead of a traceback.
+
+Installing from source (for development, or if PyPI is unreachable):
+
+```bash
+git clone https://github.com/arcstanx-dot/tenderguard-cn.git
+cd tenderguard-cn
+pip install .
+pip install '.[all]' # PDF / DOCX / XLSX support
+```
+
+Then check your own document:
 
 ```bash
 tenderguard check path/to/your-bid.docx --out report.md
@@ -85,9 +106,9 @@ Checks run locally without an API key. Use `--strict` when incomplete required c
 | Format | Dependency | Notes |
 | --- | --- | --- |
 | `.txt` `.md` `.markdown` `.csv` | none | UTF-8 / GBK auto-detected |
-| `.pdf` | `.[pdf]` (pypdf) | text layer required; scanned pages are listed by page number and make coverage partial |
-| `.docx` | `.[docx]` (python-docx) | paragraphs and tables in native document order |
-| `.xlsx` | `.[xlsx]` (openpyxl) | cell text, sheet by sheet |
+| `.pdf` | `tenderguard-cn[pdf]` (pypdf) | text layer required; scanned pages are listed by page number and make coverage partial |
+| `.docx` | `tenderguard-cn[docx]` (python-docx) | paragraphs and tables in native document order |
+| `.xlsx` | `tenderguard-cn[xlsx]` (openpyxl) | cell text, sheet by sheet |
 
 Evidence line numbers refer to the extracted text (one line per paragraph / table row / spreadsheet row), not PDF page numbers. The quoted evidence lets you locate the passage in the original document.
 
@@ -179,7 +200,7 @@ Gate a document pipeline on the exit code; a ready-to-copy GitHub Actions exampl
 
 For coding agents the repository ships a skill at
 [`skills/tenderguard-cn/`](skills/tenderguard-cn/SKILL.md): the
-deterministic engine runs the mechanical checks with evidence lines, the agent handles meaning and the fix list. Install by copying the skill directory into your agent's skills folder and installing the engine from source (above), plus `pip install '.[all]'` for PDF/DOCX/XLSX. The CLI remains the source of truth.
+deterministic engine runs the mechanical checks with evidence lines, the agent handles meaning and the fix list. Install by copying the skill directory into your agent's skills folder and installing the engine with `pip install 'tenderguard-cn[all]'` (PDF/DOCX/XLSX included). The CLI remains the source of truth.
 
 ## Privacy and Security
 
@@ -195,7 +216,7 @@ reproduce with short, fictional, desensitised snippets. See
 
 ## Testing and Reliability
 
-**156 tests** cover amount parsing, consistency conflicts, placeholders,
+**160 tests** cover amount parsing, consistency conflicts, placeholders,
 rejection clauses, date extraction (including unspecified times), readers (GBK, empty/binary, DOCX native order, mixed scanned PDFs), CLI exit codes, JSON output validated against the published schemas (`schemas/check-v1.schema.json`, `schemas/compare-v1.schema.json`; output carries `schema_version: 1.0`), stable rule IDs (`TG-A002` etc., see [docs/rules.md](docs/rules.md)), HTML report escaping, multi-file bid packages, document roles, parse-completeness guards and tender-vs-bid comparison, each check with a false-positive guard case. CI runs Python 3.10/3.11/3.12 on Ubuntu plus Python 3.12 on Windows (including a Chinese-filename smoke test) and asserts exit codes `1`/`0`/`2` on the bundled sample. No coverage or accuracy percentage is claimed.
 
 ```bash

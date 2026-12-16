@@ -19,14 +19,14 @@ interpretation) stays with humans or, where approved, an agent around
 the engine — see the Agent Skill in `skills/tenderguard-cn/`.
 
 PDF extraction defaults to pypdf (BSD-licensed). PyMuPDF is an
-optional extra (`.[pdf-mupdf]`, AGPL/commercial dual-licensed) used
+optional extra (`tenderguard-cn[pdf-mupdf]`, AGPL/commercial dual-licensed) used
 only when pypdf is absent.
 
 ## Roadmap / 路线图
 
 No dates are promised; order reflects current intent.
 
-- [ ] PyPI release
+- [x] PyPI release (v0.3.1)
 - [ ] More consistency labels (contact, phone, unified social credit
       code, certificate numbers)
 - [x] Cross-document checks (tender vs. bid comparison, v0.2.0)

@@ -18,10 +18,12 @@ import json
 import sys
 
 INSTALL_HINT = (
-    "tenderguard 未安装。本项目尚未发布到 PyPI，请从源码安装（Python 3.10+）：\n"
-    "  git clone https://github.com/arcstanx-dot/tenderguard-cn.git\n"
-    "  cd tenderguard-cn && pip install .\n"
-    "  pip install '.[all]'                # 含 PDF/DOCX/XLSX 可选依赖\n"
+    "tenderguard 未安装。请从 PyPI 安装（Python 3.10+）：\n"
+    "  pip install tenderguard-cn\n"
+    "  pip install 'tenderguard-cn[all]'   # 含 PDF/DOCX/XLSX 可选依赖\n"
+    "连不上 PyPI 时可从源码安装："
+    "git clone https://github.com/arcstanx-dot/tenderguard-cn.git"
+    " 后在目录内 pip install '.[all]'。\n"
     "装完用 `tenderguard --version` 确认可用。"
 )
 

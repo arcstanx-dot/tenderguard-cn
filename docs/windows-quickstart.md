@@ -20,18 +20,16 @@ py --version
 
 ## 2. 安装 TenderGuard-CN
 
-> 说明：PyPI 发布准备中。在此之前用源码安装，只需多一步下载。
-
-1. 打开项目主页 <https://github.com/arcstanx-dot/tenderguard-cn>，
-   点绿色的 **Code → Download ZIP**，解压到任意文件夹，例如 `D:\tenderguard-cn`。
-2. 在 PowerShell 里进入该文件夹并安装（带 PDF/Word/Excel 支持）：
+在 PowerShell 里运行下面一条命令即可（带 PDF/Word/Excel 支持，
+从 PyPI 下载安装，不用手动下载文件）：
 
 ```powershell
-cd D:\tenderguard-cn
-py -m pip install ".[all]"
+py -m pip install "tenderguard-cn[all]"
 ```
 
-3. 确认装好：
+只检查 TXT/Markdown 的话装核心版也行：`py -m pip install tenderguard-cn`。
+
+装完确认：
 
 ```powershell
 tenderguard --version
@@ -96,8 +94,7 @@ $LASTEXITCODE
 - **PDF 提示扫描页未覆盖**：那几页是图片扫描件，工具读不到文字，
   报告会列出页码。请用 OCR 软件转成可复制文本的 PDF 后重查，
   或人工核对那几页。
-- **提示缺依赖**：重跑 `py -m pip install ".[all]"`，
-  确认当前目录是解压后的项目文件夹。
+- **提示缺依赖**：重跑 `py -m pip install "tenderguard-cn[all]"`。
 - **文件被占用**：检查前先关闭 Word 里打开的同一文件。
 
 ## 6. 反馈问题
