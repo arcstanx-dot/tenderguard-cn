@@ -1,0 +1,31 @@
+name: Bug report
+description: A missed finding, a false positive, or a crash
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use short fictional/desensitised snippets only.
+        Never attach a real tender or bid document.
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Minimal fictional snippet that reproduces the problem
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What the tool reported
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tenderguard-cn version and Python version

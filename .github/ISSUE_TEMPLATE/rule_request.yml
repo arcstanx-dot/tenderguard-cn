@@ -1,0 +1,38 @@
+name: Rule request
+description: Propose a new check or a change to an existing rule
+labels: [rule-request]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use short fictional/desensitised snippets only.
+        Never attach a real tender or bid document.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What mistake should this rule catch?
+      description: Describe the error and why it matters (rejection, scoring, rework...).
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Fictional example lines
+      description: The labelled lines as they appear in a document, with invented names/amounts.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Suggested severity
+      options:
+        - high (blocks submission)
+        - warning (review before submission)
+        - notice (highlight for human review)
+    validations:
+      required: true
+  - type: textarea
+    id: false_positives
+    attributes:
+      label: False-positive boundary
+      description: When would this rule fire on a correct document? How should it avoid that?

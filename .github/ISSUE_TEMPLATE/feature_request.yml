@@ -1,0 +1,15 @@
+name: Feature request
+description: A new check, label, or output format
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What document problem should this catch?
+      description: Use fictional examples only; never paste a real bid document.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed rule or behaviour
