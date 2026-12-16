@@ -1,13 +1,13 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "tenderguard-cn"
-version = "0.4.0"
+version = "0.4.1"
 description = "Offline, deterministic linter for Chinese tender and bid documents. Detects potential rejection risks, cross-document inconsistencies, and placeholder leftovers—with traceable evidence for human review. No uploads. No external AI APIs."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
 authors = [
     { name = "arcstanx-dot" },
@@ -31,7 +31,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Natural Language :: Chinese (Simplified)",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
