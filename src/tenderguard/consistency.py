@@ -381,7 +381,7 @@ def check_consistency(text: str, role: str = "unknown") -> list[dict]:
     if total_vals and cn_vals and not (total_vals & cn_vals):
         findings.append(
             _finding(
-                "大小写金额不一致（以大写为准，递交前必须修正）",
+                "大小写金额不一致（核对实际报价及招标文件修正规则后修正）",
                 [f"小写 {v:,.2f}元" for v in sorted(total_vals)]
                 + [f"大写 {v:,.2f}元" for v in sorted(cn_vals)],
                 [occurrence(text, pos, value) for value, pos in totals]

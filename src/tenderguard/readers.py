@@ -17,17 +17,14 @@ class TenderGuardError(Exception):
     """A user-facing error (bad file, missing optional dependency, ...)."""
 
 
-_INSTALL_HINT = {
-    "pdf": "pip install 'tenderguard-cn[pdf]'",
-    "docx": "pip install 'tenderguard-cn[docx]'",
-    "xlsx": "pip install 'tenderguard-cn[xlsx]'",
-}
-
-
 def _missing(kind: str, package: str) -> TenderGuardError:
+    # Not on PyPI yet: point at a source checkout, never at a package
+    # name that does not exist there.
     return TenderGuardError(
-        f"读取 {kind.upper()} 需要可选依赖 {package}，请先安装：{_INSTALL_HINT[kind]}"
-        "（或 pip install 'tenderguard-cn[all]' 一次装齐）"
+        f"读取 {kind.upper()} 需要可选依赖 {package}。本项目尚未发布到 PyPI，"
+        f"请在源码目录安装：pip install '.[{kind}]'"
+        "（或 pip install '.[all]' 一次装齐；"
+        "仓库：https://github.com/arcstanx-dot/tenderguard-cn）"
     )
 
 
@@ -58,17 +55,36 @@ def read_text_file(path: Path) -> str:
 
 
 def _read_pdf(path: Path) -> tuple[str, dict]:
+    """Extract PDF text page by page (pypdf by default, BSD-licensed).
+
+    PyMuPDF is used only when pypdf is absent: it is AGPL/commercial
+    dual-licensed, so it stays an optional extra (``.[pdf-mupdf]``),
+    never the default dependency. Per-page character counts are kept
+    so mixed text/scanned documents can be reported honestly.
+    """
     try:
-        import pymupdf
-    except ImportError as exc:
-        raise _missing("pdf", "PyMuPDF") from exc
-    with pymupdf.open(path) as doc:
-        pages = len(doc)
-        return "\n".join(page.get_text() for page in doc), {"pages": pages}
+        from pypdf import PdfReader
+    except ImportError:
+        PdfReader = None
+    if PdfReader is not None:
+        reader = PdfReader(str(path))
+        page_texts = [(page.extract_text() or "") for page in reader.pages]
+    else:
+        try:
+            import pymupdf
+        except ImportError as exc:
+            raise _missing("pdf", "pypdf") from exc
+        with pymupdf.open(path) as doc:
+            page_texts = [page.get_text() for page in doc]
+    meta = {
+        "pages": len(page_texts),
+        "page_characters": [len("".join(p.split())) for p in page_texts],
+    }
+    return "\n".join(page_texts), meta
 
 
-def _docx_tables_text(document) -> str:
-    """Flatten every DOCX table to ``label || value`` lines.
+def _docx_table_text(table) -> str:
+    """Flatten one DOCX table to ``label || value`` lines.
 
     Key facts (deadlines, bonds, caps) usually live in the
     "instructions to bidders" front table, which paragraph-only
@@ -81,7 +97,6 @@ def _docx_tables_text(document) -> str:
             seen: set[int] = set()
             cells: list[str] = []
             for cell in row.cells:
-                # Merged cells repeat the same underlying element.
                 if id(cell._tc) in seen or not cell.text.strip():
                     continue
                 seen.add(id(cell._tc))
@@ -91,8 +106,30 @@ def _docx_tables_text(document) -> str:
             if cells:
                 out.append(" || ".join(cells))
 
-    for table in document.tables:
-        walk(table)
+    walk(table)
+    return "\n".join(out)
+
+
+
+def _docx_ordered_text(document) -> str:
+    """Paragraphs and tables interleaved in native document order.
+
+    Evidence line order should follow the document: front-matter
+    tables sit where they actually are, not after the whole body.
+    """
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    out: list[str] = []
+    for child in document.element.body.iterchildren():
+        if child.tag.endswith("}p"):
+            text = Paragraph(child, document).text
+            if text.strip():
+                out.append(text)
+        elif child.tag.endswith("}tbl"):
+            table_text = _docx_table_text(Table(child, document))
+            if table_text:
+                out.append(table_text)
     return "\n".join(out)
 
 
@@ -102,11 +139,7 @@ def _read_docx(path: Path) -> str:
     except ImportError as exc:
         raise _missing("docx", "python-docx") from exc
     document = docx.Document(str(path))
-    body = "\n".join(p.text for p in document.paragraphs)
-    tables = _docx_tables_text(document)
-    if tables:
-        return body.rstrip("\n") + "\n\n[表格]\n" + tables + "\n"
-    return body
+    return _docx_ordered_text(document)
 
 
 def _read_xlsx(path: Path) -> str:

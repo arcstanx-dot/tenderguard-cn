@@ -73,8 +73,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="招投标对照：招标要求 vs 投标响应逐项核对",
         description="对照招标文件与投标文件：项目名称/编号/标段、限价与总价、"
         "大小写金额、工期、有效期、保证金、关键人员、占位符，"
-        "输出覆盖表与双向证据。答疑/变更文件用 --amendment 传入（可重复），"
-        "其新截止时间/限价覆盖原招标数值。",
+        "输出覆盖表与双向证据。答疑/变更文件用 --amendment 传入（可重复传入），"
+        "无冲突的变更（新截止时间/限价）覆盖原招标要求并在报告中注明；"
+        "多份答疑数值冲突时不自动取舍，需人工确认。",
     )
     compare.add_argument("tender", help="招标文件路径")
     compare.add_argument("bid", help="投标文件路径")
@@ -83,7 +84,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="PATH",
-        help="答疑/澄清/变更文件（可重复传入，后传入的覆盖先传入的）",
+        help="答疑/澄清/变更文件（可重复传入；无冲突变更覆盖原要求，"
+        "冲突时不自动取舍、需人工确认）",
     )
     compare.add_argument(
         "--section",

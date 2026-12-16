@@ -46,6 +46,20 @@ def _parse_status(text: str, meta: dict | None) -> dict:
             f"文本量异常低（仅 {nonspace} 字），疑似扫描件或解析不完整，"
             "未检查完整，不能据此判定文件无问题。"
         )
+    page_chars = meta.get("page_characters") or []
+    blank_pages = [i + 1 for i, n in enumerate(page_chars) if n < 10]
+    # Mixed document: enough text overall, but some pages carry none
+    # (scanned inserts / blank pages). Those pages were not checked,
+    # so coverage is partial even though parsing itself succeeded.
+    mixed = bool(blank_pages) and status == "ok" and len(blank_pages) < len(page_chars)
+    if mixed and message is None:
+        shown = "、".join(str(p) for p in blank_pages[:20])
+        if len(blank_pages) > 20:
+            shown += f" 等共 {len(blank_pages)} 页"
+        message = (
+            f"疑似扫描/空白页：第 {shown} 页未抽到文本（共 {pages} 页），"
+            "这些页未检查，覆盖不完整；请 OCR 后重查。"
+        )
     return {
         "status": status,
         "characters": len(text),
@@ -53,6 +67,8 @@ def _parse_status(text: str, meta: dict | None) -> dict:
         "format": meta.get("format"),
         "pages": pages,
         "chars_per_page": chars_per_page,
+        "blank_pages": blank_pages,
+        "mixed_pages": mixed,
         "message": message,
     }
 
@@ -150,9 +166,14 @@ def check_text(
         "conflicts": sum(1 for f in findings if f["category"] == "consistency"),
         "not_applicable": len(skipped_rules),
         "skipped": len(skipped_rules),
-        # Role-inapplicable rules are neither passed nor failed; only
-        # incomplete parsing makes single-file coverage partial.
-        "coverage_status": "complete" if parse["status"] == "ok" else "partial",
+        # Role-inapplicable rules are neither passed nor failed;
+        # incomplete parsing or unchecked scanned/blank pages make
+        # single-file coverage partial.
+        "coverage_status": (
+            "complete"
+            if parse["status"] == "ok" and not parse.get("mixed_pages")
+            else "partial"
+        ),
     }
     return {
         "tool": "tenderguard-cn",
@@ -164,8 +185,12 @@ def check_text(
         "coverage_status": summary["coverage_status"],
         "required_items": [
             {"item": "parse", "label": "解析完整性",
-             "status": "consistent" if parse["status"] == "ok" else "not_checked",
-             "checked": parse["status"] == "ok"},
+             "status": (
+                 "consistent"
+                 if parse["status"] == "ok" and not parse.get("mixed_pages")
+                 else "not_checked"
+             ),
+             "checked": parse["status"] == "ok" and not parse.get("mixed_pages")},
         ],
         "summary": summary,
         "key_info": extract_key_info(text),
@@ -218,7 +243,7 @@ def render_markdown(result: dict) -> str:
         + ("complete" if result.get("coverage_status") == "complete"
            else "partial（部分检查，不能视为完整通过）")
     )
-    if parse.get("status") not in (None, "ok"):
+    if parse.get("status") not in (None, "ok") or parse.get("mixed_pages"):
         lines.append(f"- ⚠️ 解析完整性：{parse.get('message')}")
     if result.get("skipped_rules"):
         lines.append(
@@ -243,12 +268,17 @@ def render_markdown(result: dict) -> str:
                 if entry.get("derived_from"):
                     notes.append("同递交截止")
                 if entry.get("time_defaulted"):
-                    notes.append("时刻默认 17:00")
+                    notes.append("时刻未指定")
                 if entry.get("year_inferred"):
                     notes.append("年份推断")
                 suffix = f"（{'，'.join(notes)}）" if notes else ""
+                shown_dt = (
+                    entry["datetime"][:10]
+                    if entry.get("time_status") == "not_specified"
+                    else entry["datetime"]
+                )
                 lines.append(
-                    f"| {SLOT_LABELS[slot]} | {entry['datetime']}{suffix} "
+                    f"| {SLOT_LABELS[slot]} | {shown_dt}{suffix} "
                     f"| {display(entry['raw'], 60)} | {entry['line']} |"
                 )
     else:

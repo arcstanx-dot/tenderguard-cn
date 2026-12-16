@@ -132,8 +132,8 @@ def _to_datetime(y, mo, d, h, mi, ampm) -> tuple[datetime.datetime, bool] | None
         dt = datetime.datetime(int(y), int(mo), int(d), hour, minute)
     except ValueError:
         return None
-    if time_defaulted:
-        dt = dt.replace(hour=17, minute=0)
+    # No clock time in the source: keep 00:00 internally and flag it.
+    # A guessed 17:00 must never feed a deterministic comparison.
     return dt, time_defaulted
 
 
@@ -191,6 +191,7 @@ def _extract_slot(text, anchors, context_year, take_last=False, require_words=No
                     "confidence": "high" if offset <= 20 else ("medium" if offset <= 60 else "low"),
                     "year_inferred": year_inferred,
                     "time_defaulted": time_defaulted,
+                    "time_status": "not_specified" if time_defaulted else "specified",
                 }
             elif dt.strftime("%Y-%m-%d %H:%M") != winner["datetime"]:
                 alt = dt.strftime("%Y-%m-%d %H:%M")
@@ -215,8 +216,9 @@ def extract_dates(text: str) -> tuple[dict, list[str]]:
     """Four key dates (sale/clarification/submission/opening) + warnings.
 
     Dates are reported in Beijing time as written in the document.
-    A date without a clock time defaults to 17:00 and is flagged with
-    ``time_defaulted``; a missing year is inferred from the document's
+    A date without a clock time is flagged ``time_status:
+    not_specified`` (never silently defaulted to 17:00 for
+    comparison); a missing year is inferred from the document's
     most common year and flagged with ``year_inferred``.
     """
     text = _normalise(text)
@@ -286,6 +288,7 @@ def extract_dates(text: str) -> tuple[dict, list[str]]:
                     "confidence": "high",
                     "year_inferred": year_inferred,
                     "time_defaulted": time_defaulted,
+                    "time_status": "not_specified" if time_defaulted else "specified",
                 }
     if submission:
         dates["submission"] = submission
@@ -322,7 +325,7 @@ def extract_dates(text: str) -> tuple[dict, list[str]]:
                 "请核对是否变更公告改期"
             )
         if entry.get("time_defaulted"):
-            warnings.append(f"{SLOT_LABELS[slot]}：原文无具体时刻，默认 17:00")
+            warnings.append(f"{SLOT_LABELS[slot]}：原文无具体时刻（时刻未指定，不作默认推定）")
     return dates, warnings
 
 

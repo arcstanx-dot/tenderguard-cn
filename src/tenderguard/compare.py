@@ -274,9 +274,16 @@ def detect_unhandled_amendment_changes(text: str) -> dict[str, dict]:
 def _date_field(entry: dict | None) -> dict | None:
     if not entry:
         return None
+    not_specified = entry.get("time_status") == "not_specified"
     return {
-        "value": entry["datetime"],
-        "display": entry["datetime"],
+        # Date only when no clock time was stated: comparisons must
+        # not treat a guessed time as a real deadline.
+        "value": entry["datetime"][:10] if not_specified else entry["datetime"],
+        "display": (
+            entry["datetime"][:10] + "（时刻未指定）"
+            if not_specified else entry["datetime"]
+        ),
+        "time_status": entry.get("time_status", "specified"),
         "line": entry["line"],
         "evidence": entry["evidence"],
     }
@@ -494,6 +501,18 @@ def compare_texts(
         if not candidates:
             return
         source, field = candidates[-1]
+        if (
+            item == "submission_deadline"
+            and field.get("time_status") == "not_specified"
+            and tender[item]
+            and tender[item].get("time_status") != "not_specified"
+            and field["value"] == tender[item]["value"][:10]
+        ):
+            warnings.append(
+                "答疑文件截止日期未注明具体时刻，与原截止时间同日；"
+                "时刻未指定，不覆盖原时刻，请人工确认。"
+            )
+            return
         if not tender[item] or field["value"] != tender[item]["value"]:
             overrides.append(
                 {"item": item, "label": label,
@@ -657,9 +676,9 @@ def compare_texts(
         findings.append(_finding(
             "high", "amount_cn_mismatch", "大小写金额不一致",
             f"小写投标总价 {total['display']} 与大写金额 {cn['display']} 不一致；"
-            "按惯例以大写为准，递交前必须修正。",
-            f"核对真实报价后，将投标文件第{cn['line']}行大写金额改与小写一致，"
-            "或修正小写总价。",
+            "请核对实际报价及招标文件的金额修正规则后修正，不要默认以任一写法为准。",
+            f"核对实际报价及适用修正规则后，修正投标文件第{cn['line']}行"
+            "大写金额或小写总价，使两者一致。",
             total, cn,
         ))
     else:
@@ -888,6 +907,12 @@ def compare_texts(
     amendment_incomplete = any(
         info["parse_status"]["status"] != "ok" for info in amendment_infos
     )
+    mixed_pages = any(
+        _parse_status(txt, meta).get("mixed_pages")
+        for txt, meta in ((tender_text, tender_meta), (bid_text, bid_meta))
+    ) or any(
+        info["parse_status"].get("mixed_pages") for info in amendment_infos
+    )
     coverage_status = (
         "complete"
         if all(r["checked"] for r in required_items)
@@ -895,6 +920,7 @@ def compare_texts(
         and not amendment_conflicts
         and not amendment_incomplete
         and not guard_reason
+        and not mixed_pages
         else "partial"
     )
 
