@@ -45,7 +45,7 @@ usage: tenderguard check [-h] [--json] [--html PATH] [--out PATH]
 ```json
 {
   "tool": "tenderguard-cn",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "schema_version": "1.0",
   "source": "sample_tender.md",
   "characters": 673,
@@ -126,7 +126,7 @@ warns that the files may be swapped and still compares in the order given.
 ```json
 {
   "tool": "tenderguard-cn",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "schema_version": "1.0",
   "mode": "compare",
   "warnings": ["..."],
