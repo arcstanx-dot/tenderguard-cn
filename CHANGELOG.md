@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+- Packaging: SPDX `license = "MIT"` (setuptools>=77), dropping the
+  deprecated license table/classifier that setuptools removes in 2027.
+
+- DOCX merged cells keep their grid columns: python-docx repeats
+  the same `_tc` for every spanned column, and dropping those
+  repeats shifted later values under wrong headers (a merged
+  330,000 price cell made the 100-day duration read as the price
+  and lost the duration). Spanned columns now repeat the merged
+  text so header/data alignment is preserved; nested tables are
+  still de-duplicated per merged cell.
+
 ## 0.4.0
 
 Credibility hardening from an external synthetic-probe review
