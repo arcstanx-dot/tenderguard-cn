@@ -26,9 +26,11 @@ jobs:
       - name: Smoke-test the CLI on the bundled sample
         run: |
           tenderguard --version
-          tenderguard check examples/sample_tender.md --fail-on never > /tmp/report.md
+          rc=0; tenderguard check examples/sample_tender.md > /tmp/report.md || rc=$?
+          test "$rc" -eq 1
           grep -q "大小写金额不一致" /tmp/report.md
-          if tenderguard check examples/sample_tender.md > /dev/null; then
-            echo "expected exit code 1 for the seeded sample" >&2
-            exit 1
-          fi
+          rc=0; tenderguard check examples/sample_tender.md --fail-on never > /dev/null || rc=$?
+          test "$rc" -eq 0
+          printf 'not a pdf' > /tmp/broken.pdf
+          rc=0; tenderguard check /tmp/broken.pdf > /dev/null 2>&1 || rc=$?
+          test "$rc" -eq 2
