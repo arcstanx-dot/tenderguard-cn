@@ -53,6 +53,12 @@ def _parse_status(text: str, meta: dict | None) -> dict:
     # (scanned inserts / blank pages). Those pages were not checked,
     # so coverage is partial even though parsing itself succeeded.
     mixed = bool(blank_pages) and status == "ok" and len(blank_pages) < len(page_chars)
+    ambiguous_tables = int(meta.get("ambiguous_tables") or 0)
+    if ambiguous_tables and message is None:
+        message = (
+            f"检出 {ambiguous_tables} 张多行横向表，表头字段映射歧义，"
+            "未自动抽取对应字段，需人工确认哪一行对应本文件。"
+        )
     if mixed and message is None:
         shown = "、".join(str(p) for p in blank_pages[:20])
         if len(blank_pages) > 20:
@@ -70,6 +76,7 @@ def _parse_status(text: str, meta: dict | None) -> dict:
         "chars_per_page": chars_per_page,
         "blank_pages": blank_pages,
         "mixed_pages": mixed,
+        "ambiguous_tables": ambiguous_tables,
         "message": message,
     }
 
@@ -174,6 +181,7 @@ def check_text(
         "coverage_status": (
             "complete"
             if parse["status"] == "ok" and not parse.get("mixed_pages")
+            and not parse.get("ambiguous_tables")
             else "partial"
         ),
     }
@@ -191,9 +199,12 @@ def check_text(
              "status": (
                  "consistent"
                  if parse["status"] == "ok" and not parse.get("mixed_pages")
+                 and not parse.get("ambiguous_tables")
                  else "not_checked"
              ),
-             "checked": parse["status"] == "ok" and not parse.get("mixed_pages")},
+             "checked": parse["status"] == "ok"
+             and not parse.get("mixed_pages")
+             and not parse.get("ambiguous_tables")},
         ],
         "summary": summary,
         "key_info": extract_key_info(text),

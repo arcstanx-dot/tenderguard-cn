@@ -52,6 +52,8 @@ RULES: dict[str, tuple[str, str, str, str]] = {
 "同一文件内费率标签出现两个以上不同百分比", "high"),
 "bond_mismatch": ("TG-A006", "保证金金额不一致",
 "投标文件保证金表述与招标要求金额不同（保函等形式需人工确认）", "warning"),
+"total_over_budget": ("TG-A007", "投标总价超过采购预算",
+"仅检出采购预算（无限价）且投标总价超预算；预算不等于限价，需人工确认", "high"),
 # --- requirements (TG-R) ---
 "duration_over": ("TG-R001", "工期超过招标要求",
 "投标工期/服务期响应长于招标要求", "high"),
@@ -79,6 +81,10 @@ RULES: dict[str, tuple[str, str, str, str]] = {
 "多份答疑对限价/截止时间给出不同数值，不自动取一", "warning"),
 "amendment_override": ("TG-G004", "答疑/变更覆盖",
 "答疑新限价/截止时间覆盖原招标数值，对照按变更后数值执行", "notice"),
+"amendment_excluded_section": ("TG-G005", "异标段答疑未应用",
+"答疑标段与对照标段不一致，其限价/截止时间未覆盖本标段", "notice"),
+"bid_extra_excluded_section": ("TG-G006", "异标段附加投标文件未合并",
+"附加投标文件标段不一致，字段未合并（不跨标段拼接）", "notice"),
 }
 
 # check-mode consistency findings are created by title; map title
