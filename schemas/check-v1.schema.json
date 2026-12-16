@@ -1,0 +1,420 @@
+{
+    "$defs": {
+        "finding": {
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "string"
+                },
+                "occurrences": {
+                    "items": {
+                        "$ref": "#/$defs/occurrence"
+                    },
+                    "type": "array"
+                },
+                "rule": {
+                    "type": "string"
+                },
+                "rule_id": {
+                    "$ref": "#/$defs/rule_id"
+                },
+                "severity": {
+                    "enum": [
+                        "high",
+                        "warning",
+                        "notice"
+                    ]
+                },
+                "suggestion": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "values": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "required": [
+                "severity",
+                "category",
+                "rule",
+                "rule_id",
+                "title",
+                "values",
+                "occurrences"
+            ],
+            "type": "object"
+        },
+        "occurrence": {
+            "properties": {
+                "evidence": {
+                    "type": "string"
+                },
+                "line": {
+                    "type": "integer"
+                },
+                "source_file": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "line",
+                "evidence"
+            ],
+            "type": "object"
+        },
+        "parse_status": {
+            "properties": {
+                "blank_pages": {
+                    "items": {
+                        "type": "integer"
+                    },
+                    "type": "array"
+                },
+                "characters": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "chars_per_page": {
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                },
+                "format": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "message": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "mixed_pages": {
+                    "type": "boolean"
+                },
+                "nonspace_characters": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "pages": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "status": {
+                    "enum": [
+                        "ok",
+                        "partial"
+                    ]
+                }
+            },
+            "required": [
+                "status",
+                "characters",
+                "nonspace_characters",
+                "format",
+                "pages",
+                "chars_per_page",
+                "blank_pages",
+                "mixed_pages",
+                "message"
+            ],
+            "type": "object"
+        },
+        "rejection_clause": {
+            "properties": {
+                "category": {
+                    "const": "rejection_clause"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "keyword": {
+                    "type": "string"
+                },
+                "line": {
+                    "type": "integer"
+                },
+                "rule": {
+                    "type": "string"
+                },
+                "rule_id": {
+                    "$ref": "#/$defs/rule_id"
+                },
+                "severity": {
+                    "const": "notice"
+                }
+            },
+            "required": [
+                "severity",
+                "category",
+                "rule",
+                "rule_id",
+                "keyword",
+                "line",
+                "evidence"
+            ],
+            "type": "object"
+        },
+        "required_item": {
+            "properties": {
+                "checked": {
+                    "type": "boolean"
+                },
+                "item": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "consistent",
+                        "inconsistent",
+                        "not_extracted",
+                        "not_checked"
+                    ]
+                }
+            },
+            "required": [
+                "item",
+                "label",
+                "status",
+                "checked"
+            ],
+            "type": "object"
+        },
+        "rule_id": {
+            "pattern": "^TG-[A-Z][0-9]{3}$",
+            "type": "string"
+        }
+    },
+    "$id": "https://github.com/arcstanx-dot/tenderguard-cn/schemas/check-v1.schema.json",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+        "characters": {
+            "minimum": 0,
+            "type": "integer"
+        },
+        "coverage_status": {
+            "enum": [
+                "complete",
+                "partial"
+            ]
+        },
+        "date_warnings": {
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "dates": {
+            "type": "object"
+        },
+        "findings": {
+            "items": {
+                "$ref": "#/$defs/finding"
+            },
+            "type": "array"
+        },
+        "formal_checklist": {
+            "items": {
+                "properties": {
+                    "item": {
+                        "type": "string"
+                    },
+                    "occurrences": {
+                        "type": "array"
+                    },
+                    "present": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "item",
+                    "present",
+                    "occurrences"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "key_info": {
+            "items": {
+                "properties": {
+                    "evidence": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "line": {
+                        "type": "integer"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "label",
+                    "value",
+                    "line",
+                    "evidence"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "parse_status": {
+            "$ref": "#/$defs/parse_status"
+        },
+        "rejection_clauses": {
+            "items": {
+                "$ref": "#/$defs/rejection_clause"
+            },
+            "type": "array"
+        },
+        "required_items": {
+            "items": {
+                "$ref": "#/$defs/required_item"
+            },
+            "type": "array"
+        },
+        "role": {
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "role": {
+                    "enum": [
+                        "tender",
+                        "bid",
+                        "amendment",
+                        "report",
+                        "template",
+                        "unknown"
+                    ]
+                }
+            },
+            "required": [
+                "role",
+                "label"
+            ],
+            "type": "object"
+        },
+        "schema_version": {
+            "const": "1.0"
+        },
+        "skipped_rules": {
+            "items": {
+                "properties": {
+                    "label": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "rule": {
+                        "type": "string"
+                    },
+                    "rule_id": {
+                        "$ref": "#/$defs/rule_id"
+                    }
+                },
+                "required": [
+                    "rule",
+                    "rule_id",
+                    "label",
+                    "reason"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "source": {
+            "type": "string"
+        },
+        "summary": {
+            "properties": {
+                "conflicts": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "coverage_status": {
+                    "enum": [
+                        "complete",
+                        "partial"
+                    ]
+                },
+                "high": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "notice": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "placeholders": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "rejection_clauses": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "warning": {
+                    "minimum": 0,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "high",
+                "warning",
+                "notice",
+                "rejection_clauses",
+                "placeholders",
+                "conflicts",
+                "coverage_status"
+            ],
+            "type": "object"
+        },
+        "tool": {
+            "const": "tenderguard-cn"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "tool",
+        "version",
+        "schema_version",
+        "source",
+        "characters",
+        "role",
+        "parse_status",
+        "coverage_status",
+        "required_items",
+        "summary",
+        "key_info",
+        "dates",
+        "date_warnings",
+        "findings",
+        "rejection_clauses",
+        "formal_checklist",
+        "skipped_rules"
+    ],
+    "title": "TenderGuard-CN check result (schema_version 1.0)",
+    "type": "object"
+}
