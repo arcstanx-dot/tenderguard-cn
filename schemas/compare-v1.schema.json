@@ -206,6 +206,10 @@
                         "ok",
                         "partial"
                     ]
+                },
+                "ambiguous_tables": {
+                    "minimum": 0,
+                    "type": "integer"
                 }
             },
             "required": [
@@ -446,6 +450,12 @@
             "items": {
                 "type": "string"
             },
+            "type": "array"
+        },
+        "excluded_amendments": {
+            "type": "array"
+        },
+        "excluded_bid_extras": {
             "type": "array"
         }
     },

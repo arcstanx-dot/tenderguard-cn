@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import __version__
 from .readers import SUPPORTED_SUFFIXES, TenderGuardError
-from .compare import compare_files, render_compare_markdown
+from .compare import compare_files, compare_texts, render_compare_markdown
 from .html_report import render_html
 from .report import check_file, render_markdown
 from .text import display
@@ -130,7 +130,67 @@ def build_parser() -> argparse.ArgumentParser:
         default="high",
         help="达到该等级即退出码 1（默认 high；解析不完整仍退出码 2）",
     )
+
+    demo = sub.add_parser(
+        "demo",
+        help="用内置虚构样例演示招投标对照（pip 安装后无需克隆仓库）",
+        description="运行内置虚构招标/投标样例的对照检查，样例故意埋了"
+        "超限价、大小写不一致、工期超期等问题。演示不读取任何文件，"
+        "退出码恒为 0（写出失败为 2）。",
+    )
+    demo.add_argument("--json", action="store_true", help="以 JSON 输出完整结果")
+    demo.add_argument(
+        "--html",
+        metavar="PATH",
+        help="另写一份单文件 HTML 报告到 PATH（无外部资源，可双击打开）",
+    )
+    demo.add_argument(
+        "--out",
+        metavar="PATH",
+        help="把报告写入文件（.json 后缀写 JSON，其余写 Markdown）",
+    )
     return parser
+
+
+_DEMO_TENDER = """# 虚构示例项目招标文件（演示样例，非真实项目）
+项目名称：虚构市图书馆信息化建设项目
+项目编号：DEMO-2027-001
+标段：第一标段
+最高限价：120万元
+投标保证金：20000元
+工期：180天
+投标有效期：90天
+投标截止时间：2027年3月22日09时30分
+开标时间：2027年3月22日09时30分
+投标人资格要求：具有独立法人资格，持有有效的营业执照。
+项目经理资格要求：具有信息系统项目管理师证书。
+总监理工程师资格要求：具有注册监理工程师证书。
+投标报价超过最高限价的，按废标处理。
+"""
+
+_DEMO_BID = """# 虚构示例项目投标文件（演示样例，非真实项目）
+项目名称：虚构市图书馆信息化建设项目
+项目编号：DEMO-2027-001
+标段：第1标段
+投标人名称：虚构科技有限公司
+项目经理：张三
+总监理工程师：王五
+投标总价：1250000元
+大写：人民币壹佰贰拾万元整
+工期：200天
+投标有效期：90天
+投标保证金：20000元，以银行保函形式提交
+联系人电话：【待填】
+"""
+
+
+def run_demo() -> dict:
+    """Built-in fictional tender/bid pair with seeded problems."""
+    return compare_texts(
+        _DEMO_TENDER, _DEMO_BID,
+        tender_source="demo_tender.md（内置虚构样例）",
+        bid_source="demo_bid.md（内置虚构样例）",
+    )
 
 
 def _exit_code(result: dict, fail_on: str, strict: bool = False) -> int:
@@ -172,11 +232,19 @@ def main(argv: list[str] | None = None) -> int:
     _force_utf8_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command not in ("check", "compare"):
+    if args.command not in ("check", "compare", "demo"):
         parser.print_help()
         return 2
 
-    if args.command == "compare":
+    if args.command == "demo":
+        result = run_demo()
+        markdown = (
+            "# TenderGuard-CN 演示（内置虚构样例，非真实项目）\n\n"
+            "样例故意埋了超限价、大小写金额不一致、工期超期与占位符，"
+            "以下为对照报告。演示退出码恒为 0。\n\n"
+            + render_compare_markdown(result)
+        )
+    elif args.command == "compare":
         sources = ([Path(args.tender), Path(args.bid)]
                    + [Path(a) for a in args.amendment]
                    + [Path(a) for a in args.bid_extra])
@@ -208,6 +276,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         markdown = render_markdown(result)
     payload = json.dumps(result, ensure_ascii=False, indent=2)
+    # With --json, stdout must stay pure JSON for scripts/CI: every
+    # human notice (HTML/out written, summaries) goes to stderr.
+    notice = sys.stderr if args.json else sys.stdout
 
     if args.html:
         html_path = Path(args.html)
@@ -217,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             print(f"写出失败：{display(args.html)}（{display(exc)}）", file=sys.stderr)
             return 2
-        print(f"HTML 报告已写入 {display(args.html)}")
+        print(f"HTML 报告已写入 {display(args.html)}", file=notice)
     if args.out:
         out_path = Path(args.out)
         content = payload if out_path.suffix.lower() == ".json" else markdown
@@ -231,18 +302,22 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"报告已写入 {display(args.out)}"
             f"（高危 {summary['high']}，提醒 {summary['warning']}，"
-            f"废标条款 {summary['rejection_clauses']} 条）"
+            f"废标条款 {summary['rejection_clauses']} 条）",
+            file=notice,
         )
-    elif args.json:
+    if args.json:
         print(payload)
-    elif args.html:
-        summary = result["summary"]
-        print(
-            f"高危 {summary['high']}，提醒 {summary['warning']}，"
-            f"废标条款 {summary['rejection_clauses']} 条"
-        )
-    else:
-        print(markdown)
+    elif not args.out:
+        if args.html:
+            summary = result["summary"]
+            print(
+                f"高危 {summary['high']}，提醒 {summary['warning']}，"
+                f"废标条款 {summary['rejection_clauses']} 条"
+            )
+        else:
+            print(markdown)
+    if args.command == "demo":
+        return 0
     return _exit_code(result, args.fail_on, strict=args.strict)
 
 

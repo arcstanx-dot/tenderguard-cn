@@ -44,6 +44,17 @@ from .text import (
     strip_annotation_suffix,
 )
 
+_HEADER_VALUE_WORDS = {
+    "项目名称", "工程名称", "项目编号", "招标编号", "采购编号", "标段名称",
+    "标段", "包号", "投标人名称", "投标单位名称", "供应商名称", "投标人",
+    "投标总价", "投标总报价", "投标报价总价", "报价总价", "总报价", "投标报价",
+    "最高投标限价", "最高限价", "招标控制价", "控制价", "采购预算", "预算金额",
+    "项目预算", "投标保证金", "保证金", "工期", "服务期限", "服务期",
+    "投标有效期", "响应有效期", "项目经理", "总监理工程师", "项目总监",
+    "投标截止时间", "开标时间", "序号", "备注", "合计", "总计",
+}
+
+
 def _field(text: str, pos: int, value, display_value: str | None = None) -> dict:
     occ = occurrence(text, pos)
     return {
@@ -65,6 +76,11 @@ def _labeled_value(text: str, labels: list[str], max_len: int = 60) -> dict | No
         val = re.split(r"[（(]以下简称", val)[0].strip()
         val = re.split(r"[（(](?:盖章|盖单位|签字)", val)[0].strip()
         if len(val) < 2 or is_reference_only(val):
+            continue
+        # A horizontal-table header cell is not a field value:
+        # ``项目编号 || 投标总价（元） || 工期（天）`` must not yield
+        # project_code="投标总价（元）".
+        if re.sub(r"[（(][^）)]*[）)]$", "", val).strip() in _HEADER_VALUE_WORDS:
             continue
         if "：" in val or ":" in val:
             continue
@@ -306,9 +322,13 @@ def extract_tender(text: str) -> dict:
     """Structured requirements from a tender document (None = 未抽到）."""
     text = clean_text(text)
     dates, _warnings = extract_dates(text)
+    # Budget is not a price cap: 采购预算 alone never grounds a
+    # TG-A002 over-cap verdict.  It is extracted separately so an
+    # over-budget bid can be flagged for human confirmation instead.
     max_price = _labeled_amount(
         text, ["最高投标限价", "最高限价", "招标控制价", "控制价"]
-    ) or _labeled_amount(text, ["预算金额", "项目预算", "采购预算", "预算"])
+    )
+    budget = _labeled_amount(text, ["预算金额", "项目预算", "采购预算", "预算"])
     return {
         "project_name": _labeled_value(text, ["采购项目名称", "项目名称", "工程名称"]),
         "project_code": _labeled_value(
@@ -316,6 +336,7 @@ def extract_tender(text: str) -> dict:
         ),
         "section": _labeled_value(text, ["标段名称", "标段", "包号"], 30),
         "max_price": max_price,
+        "budget": budget,
         "bond": _labeled_amount(text, ["投标保证金", "磋商保证金", "谈判保证金"]),
         "duration": _labeled_duration(text, ["工期", "服务期限", "服务期", "监理服务期"]),
         "validity": _labeled_validity(text),
@@ -458,16 +479,37 @@ def compare_texts(
     bid_extra_infos: list[dict] = []
     bid_extra_texts: list[tuple[str, str]] = []
     extra_conflicts: list[dict] = []
+    excluded_bid_extras: list[dict] = []
+    # Same-semantic fields stated differently across bid files are a
+    # conflict, whichever label each file used （工期 vs 服务期 etc.).
+    # The mapped coverage items become not_checked and coverage is
+    # partial: a conflicting package must not report a clean pass.
+    _num = lambda v: round(float(v), 2)  # noqa: E731
     _CONFLICT_FIELDS = {
-        "project_name": ("项目名称", normalize_name),
-        "project_code": ("项目编号", normalize_name),
-        "total_price": ("投标总价", lambda v: round(float(v), 2)),
+        "project_name": ("项目名称", normalize_name, ["project_name"]),
+        "project_code": ("项目编号", normalize_name, ["project_code"]),
+        "section": ("标段", normalize_section, ["section"]),
+        "bidder_name": ("投标人名称", normalize_name, ["bidder_name"]),
+        "total_price": ("投标总价", _num, ["max_price", "amount_cn"]),
+        "total_price_cn": ("大写金额", _num, ["amount_cn"]),
+        "duration": ("工期/服务期", _num, ["duration"]),
+        "validity": ("投标有效期", _num, ["validity"]),
+        "bond": ("投标保证金", _num, ["bond"]),
+        "project_manager": ("项目经理", normalize_name, ["project_manager"]),
+        "chief_engineer": ("总监理工程师", normalize_name, ["chief_engineer"]),
     }
+    extra_conflict_items: set[str] = set()
+    _tender_section_ids_early = {s["id"] for s in detect_sections(tender_text)}
+    _bid_section_ids_early = {s["id"] for s in detect_sections(bid_text)}
+    _target_section_ids = (
+        {normalize_section(section)} if section
+        else (_tender_section_ids_early & _bid_section_ids_early)
+        or _tender_section_ids_early or _bid_section_ids_early
+    )
     for entry in bid_extras or []:
         source, etext = entry[0], entry[1]
         emeta = entry[2] if len(entry) > 2 else None
         etext = clean_text(etext)
-        bid_extra_texts.append((display(source), etext))
         responses = extract_bid(etext)
         for field in responses.values():
             if field:
@@ -479,20 +521,41 @@ def compare_texts(
             # legitimately brief; only scanned-image (paged, near-empty)
             # or empty extras count as incompletely parsed.
             e_parse = {**e_parse, "status": "ok", "message": None}
+        # An extra explicitly belonging to another section is never
+        # merged into this section's bid (no cross-section splicing
+        # of e.g. total price with the main file's uppercase amount).
+        e_sections = detect_sections(etext)
+        e_section_ids = {s["id"] for s in e_sections}
+        excluded = bool(
+            e_section_ids and _target_section_ids
+            and e_section_ids.isdisjoint(_target_section_ids)
+        )
         bid_extra_infos.append({
             "source": display(source),
             "role": detect_role(etext),
             "parse_status": e_parse,
             "responses": responses,
+            "sections": e_sections,
+            "excluded_other_section": excluded,
         })
+        if excluded:
+            excluded_bid_extras.append({
+                "source": display(source),
+                "sections": [s["display"] for s in e_sections],
+                "reason": "附加投标文件标段与对照标段不一致，未合并其字段（不跨标段拼接）",
+                "evidence": e_sections[0]["evidence"] if e_sections else "",
+            })
+            continue
+        bid_extra_texts.append((display(source), etext))
         for key, field in responses.items():
             if not field:
                 continue
             if not bid.get(key):
                 bid[key] = field
             elif key in _CONFLICT_FIELDS:
-                label, norm = _CONFLICT_FIELDS[key]
+                label, norm, items = _CONFLICT_FIELDS[key]
                 if norm(bid[key]["value"]) != norm(field["value"]):
+                    extra_conflict_items.update(items)
                     extra_conflicts.append({
                         "severity": "warning", "category": "compare",
                         "rule": "bid_extra_conflict",
@@ -500,8 +563,8 @@ def compare_texts(
                         "detail": (
                             f"{label}在 {bid[key].get('source_file', bid_source)} 为"
                             f"「{bid[key]['display']}」，在 {display(source)} 为"
-                            f"「{field['display']}」。对照按主投标文件数值执行，"
-                            "请人工确认以哪份为准。"),
+                            f"「{field['display']}」。相关覆盖项已改为未检查，"
+                            "覆盖不完整，请人工确认以哪份为准。"),
                         "suggestion": f"统一各投标分文件的{label}后重新对照。",
                         "values": [
                             f"{bid[key].get('source_file', bid_source)}：{bid[key]['display']}",
@@ -511,7 +574,11 @@ def compare_texts(
                         "occurrences": [],
                     })
 
-    warnings: list[str] = []
+    warnings: list[str] = [
+        f"附加投标文件 {e['source']} 为{'、'.join(e['sections'])}，"
+        "与对照标段不一致，已排除其字段（不跨标段拼接）。"
+        for e in excluded_bid_extras
+    ]
     tender_role = detect_role(tender_text)
     bid_role = detect_role(bid_text)
     if tender_role["role"] == "bid":
@@ -527,10 +594,15 @@ def compare_texts(
 
     overrides: list[dict] = []
     amendment_infos = []
+    excluded_amendments: list[dict] = []
+    ambiguous_amendment_items: set[str] = set()
     unhandled_changes: dict[str, dict] = {}
     amendment_conflicts: list[dict] = []
     cap_candidates: list[tuple[str, dict]] = []
     deadline_candidates: list[tuple[str, dict]] = []
+    _multi_section_early = (
+        len(_tender_section_ids_early) > 1 or len(_bid_section_ids_early) > 1
+    )
     for entry in amendments or []:
         source, atext = entry[0], entry[1]
         ameta = entry[2] if len(entry) > 2 else None
@@ -539,9 +611,6 @@ def compare_texts(
         a_cap = _labeled_amount(atext, ["最高投标限价", "最高限价", "招标控制价", "控制价"])
         a_deadline = _date_field(a_dates.get("submission"))
         a_unhandled = detect_unhandled_amendment_changes(atext)
-        for field, hit in a_unhandled.items():
-            unhandled_changes.setdefault(
-                field, {**hit, "source": display(source)})
         a_parse = _parse_status(atext, ameta)
         if a_parse["status"] != "ok" and not a_parse["pages"] \
                 and a_parse["nonspace_characters"] > 0:
@@ -549,20 +618,70 @@ def compare_texts(
             # scanned-image (paged, near-empty) or empty amendments
             # count as incompletely parsed.
             a_parse = {**a_parse, "status": "ok", "message": None}
+        # Judge the amendment's section scope before applying it:
+        # another section's clarification never rewrites this
+        # section's cap/deadline, and an unclear scope (several
+        # sections named, or unlabelled while the pair mixes
+        # sections) is never auto-applied.
+        a_sections = detect_sections(atext)
+        a_section_ids = {s["id"] for s in a_sections}
+        if a_section_ids and _target_section_ids \
+                and a_section_ids.isdisjoint(_target_section_ids):
+            scope = "other_section"
+        elif len(a_section_ids) > 1 or (
+            not a_section_ids and _multi_section_early
+        ):
+            scope = "ambiguous"
+        else:
+            scope = "applicable"
         amendment_infos.append(
             {"source": display(source), "role": detect_role(atext),
              "parse_status": a_parse,
              "max_price": a_cap, "submission_deadline": a_deadline,
-             "unhandled_changes": a_unhandled}
+             "unhandled_changes": a_unhandled,
+             "sections": a_sections, "scope": scope}
         )
+        if scope == "other_section":
+            excluded_amendments.append({
+                "source": display(source),
+                "sections": [s["display"] for s in a_sections],
+                "reason": "答疑/变更文件标段与对照标段不一致，未应用其数值",
+                "evidence": a_sections[0]["evidence"] if a_sections else "",
+                "max_price": a_cap, "submission_deadline": a_deadline,
+            })
+            warnings.append(
+                f"答疑文件 {display(source)} 为"
+                f"{'、'.join(s['display'] for s in a_sections)}，"
+                "与对照标段不一致，未应用其限价/截止时间。"
+            )
+            continue
+        if scope == "ambiguous":
+            for field, hit in a_unhandled.items():
+                unhandled_changes.setdefault(
+                    field, {**hit, "source": display(source)})
+            if a_cap:
+                ambiguous_amendment_items.add("max_price")
+            if a_deadline:
+                ambiguous_amendment_items.add("submission_deadline")
+            warnings.append(
+                f"答疑文件 {display(source)} 适用标段范围不明，"
+                "未自动覆盖限价/截止时间，需人工确认。"
+            )
+            continue
+        for field, hit in a_unhandled.items():
+            unhandled_changes.setdefault(
+                field, {**hit, "source": display(source)})
         if a_cap:
             cap_candidates.append((display(source), a_cap))
         if a_deadline:
             deadline_candidates.append((display(source), a_deadline))
 
+    amendment_conflict_items: set[str] = set()
+
     def apply_override(item, label, candidates):
         distinct = {c["value"] for _s, c in candidates}
         if len(distinct) > 1:
+            amendment_conflict_items.add(item)
             amendment_conflicts.append({
                 "item": item, "label": label,
                 "values": [f"{s}：{c['display']}" for s, c in candidates],
@@ -716,12 +835,59 @@ def compare_texts(
         )
 
     cap, total = tender["max_price"], bid["total_price"]
+    budget = tender.get("budget")
     cap_note = ""
     if cap and cap.get("amended_from"):
         cap_note = f"以答疑/变更文件（{cap['amended_from']}）为准"
+    cap_unresolved = (
+        "max_price" in amendment_conflict_items
+        or "max_price" in ambiguous_amendment_items
+    )
     if guard_reason:
         coverage.append(_row("max_price", "最高限价 vs 投标总价", cap, total,
                              "not_checked", guard_reason))
+    elif cap_unresolved:
+        # Conflicting / scope-ambiguous amendments: the cap itself is
+        # unresolved, so this item is not_checked — never "consistent"
+        # against the original value.  Evidence stays in the row and
+        # in the TG-G003 / warning records.
+        reason = (
+            "多份答疑限价冲突，未自动取一，限价未检查，需人工确认"
+            if "max_price" in amendment_conflict_items
+            else "答疑适用标段范围不明，未自动覆盖，限价未检查，需人工确认"
+        )
+        coverage.append(_row("max_price", "最高限价 vs 投标总价", cap, total,
+                             "not_checked", reason))
+        if cap and total and total["value"] > cap["value"]:
+            findings.append(_finding(
+                "high", "total_over_cap", "投标总价超过最高限价",
+                f"投标总价 {total['display']} 超过原招标最高限价 {cap['display']}"
+                f"（超出 {total['value'] - cap['value']:,.2f}元）；"
+                "但答疑限价尚未确认（冲突/范围不明），覆盖项为未检查，"
+                "请人工确认最终限价后再判定。",
+                f"人工确认最终限价；若仍为 {cap['display']}，将投标文件"
+                f"第{total['line']}行投标总价降至不超过该限价，"
+                "并同步修正大写金额与分项报价合计。",
+                cap, total,
+            ))
+    elif not cap and budget:
+        # Budget only: no explicit cap, so no over-cap verdict.
+        coverage.append(_row(
+            "max_price", "最高限价 vs 投标总价", None, total, "not_checked",
+            f"招标文件仅检出采购预算 {budget['display']}，未检出最高限价/"
+            "招标控制价，预算不等于限价，限价未检查，需人工确认"))
+        if total and total["value"] > budget["value"]:
+            findings.append(_finding(
+                "high", "total_over_budget", "投标总价超过采购预算",
+                f"投标总价 {total['display']} 超过采购预算 {budget['display']}"
+                f"（超出 {total['value'] - budget['value']:,.2f}元）。"
+                "采购预算不等于最高限价，本条不作超限价判定；"
+                "但多类采购文件规定报价超预算按无效投标处理，需人工确认。",
+                f"人工确认预算是否为报价上限；如是，将投标文件第{total['line']}行"
+                f"投标总价降至不超过 {budget['display']}，"
+                "并同步修正大写金额与分项报价合计。",
+                budget, total,
+            ))
     elif not cap or not total:
         missing = "招标文件最高限价" if not cap else "投标总价"
         coverage.append(_row("max_price", "最高限价 vs 投标总价", cap, total,
@@ -743,7 +909,12 @@ def compare_texts(
                              "consistent", cap_note))
 
     cn = bid["total_price_cn"]
-    if not total or not cn:
+    if guard_reason:
+        # Total and uppercase amount may belong to different
+        # sections; never splice them across sections.
+        coverage.append(_row("amount_cn", "大小写金额", total, cn,
+                             "not_checked", guard_reason))
+    elif not total or not cn:
         missing = "投标总价（小写）" if not total else "大写金额"
         coverage.append(_row("amount_cn", "大小写金额", total, cn,
                              "not_extracted", f"{missing}未抽到，未对照（不计为通过）"))
@@ -903,6 +1074,70 @@ def compare_texts(
         "仅抽取展示，请人工核对与营业执照/盖章一致"
         if bid["bidder_name"] else "投标文件未抽到投标人名称"))
 
+    # --- Excluded other-section documents: stated, never silent ---
+    for excluded in excluded_amendments:
+        findings.append({
+            "severity": "notice", "category": "compare",
+            "rule": "amendment_excluded_section",
+            "title": "异标段答疑未应用",
+            "detail": f"答疑文件 {excluded['source']} 为"
+                      f"{'、'.join(excluded['sections'])}，与对照标段不一致，"
+                      "其限价/截止时间未覆盖本标段数值。"
+                      f"证据：{excluded['evidence']}",
+            "suggestion": "确认该答疑确实属于其他标段；如属本标段，修正标段标注后重新对照。",
+            "values": [f"{excluded['source']}：{'、'.join(excluded['sections'])}"],
+            "tender": None, "bid": None, "occurrences": [],
+        })
+    for excluded in excluded_bid_extras:
+        findings.append({
+            "severity": "notice", "category": "compare",
+            "rule": "bid_extra_excluded_section",
+            "title": "异标段附加投标文件未合并",
+            "detail": f"附加投标文件 {excluded['source']} 为"
+                      f"{'、'.join(excluded['sections'])}，与对照标段不一致，"
+                      "其字段未合并进本标段投标响应（不跨标段拼接）。"
+                      f"证据：{excluded['evidence']}",
+            "suggestion": "确认该文件确实属于其他标段；如属本标段，修正标段标注后重新对照。",
+            "values": [f"{excluded['source']}：{'、'.join(excluded['sections'])}"],
+            "tender": None, "bid": None, "occurrences": [],
+        })
+
+    # --- Multi-file conflicts: mapped items become not_checked ---
+    if extra_conflict_items:
+        _CONFLICT_RULES = {
+            "project_name": {"project_name_mismatch"},
+            "project_code": {"project_code_mismatch"},
+            "section": {"section_mismatch"},
+            "max_price": {"total_over_cap", "total_over_budget"},
+            "amount_cn": {"amount_cn_mismatch"},
+            "duration": {"duration_over"},
+            "validity": {"validity_short"},
+            "bond": {"bond_mismatch"},
+            "project_manager": {"project_manager_not_detected"},
+            "chief_engineer": {"chief_engineer_not_detected"},
+        }
+        downgrade_rules: set[str] = set()
+        for item in extra_conflict_items:
+            downgrade_rules |= _CONFLICT_RULES.get(item, set())
+        for row in coverage:
+            if row["item"] in extra_conflict_items:
+                row["status"] = "not_checked"
+                row["status_label"] = _STATUS_CN["not_checked"]
+                note = "多份投标文件该字段取值冲突，未检查，需人工确认以哪份为准"
+                row["note"] = (row["note"] + "；" if row["note"] else "") + note
+        for finding in findings:
+            if finding["rule"] in downgrade_rules \
+                    and finding["severity"] == "high":
+                finding["severity"] = "warning"
+                finding["detail"] += (
+                    "但多份投标文件该字段取值冲突（见 TG-C007），"
+                    "已降级为提醒，请人工确认以哪份为准后再判定。")
+    if "submission_deadline" in ambiguous_amendment_items:
+        for row in coverage:
+            if row["item"] == "submission_deadline":
+                note = "答疑适用标段范围不明，未自动覆盖截止时间，需人工确认"
+                row["note"] = (row["note"] + "；" if row["note"] else "") + note
+
     # --- Unhandled amendment changes: downgrade, never silently stale ---
     _UNHANDLED_ITEMS = {
         "duration": ["duration"],
@@ -993,11 +1228,15 @@ def compare_texts(
     )
     mixed_pages = any(
         _parse_status(txt, meta).get("mixed_pages")
+        or _parse_status(txt, meta).get("ambiguous_tables")
         for txt, meta in ((tender_text, tender_meta), (bid_text, bid_meta))
     ) or any(
-        info["parse_status"].get("mixed_pages") for info in amendment_infos
+        info["parse_status"].get("mixed_pages")
+        or info["parse_status"].get("ambiguous_tables")
+        for info in amendment_infos
     ) or any(
         info["parse_status"].get("mixed_pages")
+        or info["parse_status"].get("ambiguous_tables")
         or info["parse_status"]["status"] != "ok"
         for info in bid_extra_infos
     )
@@ -1006,6 +1245,8 @@ def compare_texts(
         if all(r["checked"] for r in required_items)
         and not unhandled_changes
         and not amendment_conflicts
+        and not ambiguous_amendment_items
+        and not extra_conflicts
         and not amendment_incomplete
         and not guard_reason
         and not mixed_pages
@@ -1047,7 +1288,9 @@ def compare_texts(
             "responses": bid,
         },
         "bid_extras": bid_extra_infos,
+        "excluded_bid_extras": excluded_bid_extras,
         "amendments": amendment_infos,
+        "excluded_amendments": excluded_amendments,
         "overrides": overrides,
         "amendment_conflicts": amendment_conflicts,
         "unhandled_amendment_changes": unhandled_changes,

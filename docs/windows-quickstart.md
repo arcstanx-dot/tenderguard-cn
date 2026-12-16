@@ -35,7 +35,13 @@ py -m pip install "tenderguard-cn[all]"
 tenderguard --version
 ```
 
-能显示 `tenderguard-cn 0.3.1`（或更新版本）即成功。
+能显示 `tenderguard-cn 0.4.0`（或更新版本）即成功。
+
+先跑内置虚构样例确认工具能用（不用准备任何文件）：
+
+```powershell
+tenderguard demo
+```
 如果提示找不到 `tenderguard` 命令，关掉 PowerShell 重新打开再试；
 仍不行可用 `py -m tenderguard --version` 代替，下文命令同理。
 

@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.4.0
+
+Credibility hardening from an external synthetic-probe review
+(16 checks; all fictional inputs):
+
+- Amendment section scope is judged before applying: another
+  section's clarification never rewrites this section's cap or
+  deadline (`TG-G005`, recorded in `excluded_amendments`), and an
+  unclear scope is never auto-applied. Conflicting amendments make
+  the cap coverage item `not_checked` (`TG-G003`) instead of
+  "consistent" against the original value; evidence is retained.
+- Multi-file bid conflicts now cover every same-semantic field
+  （总价/工期/编号/投标人/保证金/有效期/人员等， `TG-C007`): mapped
+  coverage items become `not_checked`, coverage is `partial`, and
+  `--strict` exits non-zero. An extra bid file explicitly from
+  another section is excluded (`TG-G006`) — fields are never
+  spliced across sections (e.g. total price with another
+  section's uppercase amount).
+- Budget and price cap are separated: 采购预算 alone never grounds
+  an over-cap verdict (`TG-A002`); the cap item is `not_checked`
+  and an over-budget bid is reported separately (`TG-A007`) for
+  human confirmation. `requirements.budget` is extracted apart
+  from `requirements.max_price`.
+- `--json` stdout stays pure JSON when combined with `--html` or
+  `--out`; human notices go to stderr.
+- DOCX/XLSX horizontal tables are mapped by header column when
+  there is exactly one data row （项目编号/投标总价/工期 etc., units
+  from the header); header cells never become field values.
+  Multi-row tables are ambiguous: no field is auto-extracted,
+  `parse_status.ambiguous_tables` counts them and coverage is
+  partial.
+- New `tenderguard demo` command: built-in fictional tender/bid
+  pair with seeded problems, so a PyPI install can be tried
+  without cloning the repository or using a real document.
+- Test suite grown from 160 to 184.
+
 ## 0.3.1
 
 - Fix Windows console encoding crash: CLI and Skill entry points
