@@ -164,7 +164,9 @@ def _rows_to_lines(rows: list[list[str]]) -> tuple[list[str], int]:
                     out.append(" / ".join(row))
             i = j
             continue
-        out.append(" || ".join(c for c in cells if c))
+        deduped = [c for k, c in enumerate(cells)
+                   if c and (k == 0 or c != cells[k - 1])]
+        out.append(" || ".join(deduped))
         i += 1
     return out, ambiguous
 
@@ -172,16 +174,19 @@ def _rows_to_lines(rows: list[list[str]]) -> tuple[list[str], int]:
 def _docx_table_rows(table) -> list[list[str]]:
     rows: list[list[str]] = []
     for row in table.rows:
+        # python-docx repeats the same _tc for every grid column a
+        # merged cell spans.  Keep one entry per grid column (text
+        # repeated) so header/data columns stay aligned; dropping
+        # spanned columns shifts later values under wrong headers
+        # (e.g. a merged 330,000 price cell made 100 read as price).
+        cells = [" ".join(cell.text.split()) for cell in row.cells]
+        if any(cells):
+            rows.append(cells)
         seen: set[int] = set()
-        cells: list[str] = []
         for cell in row.cells:
             if id(cell._tc) in seen:
                 continue
             seen.add(id(cell._tc))
-            cells.append(" ".join(cell.text.split()))
-        if any(cells):
-            rows.append(cells)
-        for cell in row.cells:
             for nested in cell.tables:
                 rows.extend(_docx_table_rows(nested))
     return rows
