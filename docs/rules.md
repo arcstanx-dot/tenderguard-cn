@@ -71,7 +71,7 @@ are reported as missing. Nothing is invented.
 - Key dates / 关键日期：招标文件获取截止、澄清提问截止、投标文件递交
   截止、开标时间. Chinese and ISO dates, weekdays, 上午/下午， reverse
   phrasing (“于…前递交”) and derived opening time (“开标同投标截止”) are
-  supported. A date without a time defaults to 17:00 and is flagged; the
+  supported. A date without a clock time is flagged `time_status: not_specified` (no 17:00 is guessed, and it never feeds a deterministic comparison); the
   same anchor with two different dates raises a “check for a change notice”
   warning.
 

@@ -21,3 +21,17 @@ as done here.
 - One real same-project pair (tender + 52 MB bid document, aggregate results only): compare consistent 4, inconsistent 0, not extracted 6, not checked 5, coverage partial, zero false high findings.
 - The real bid document initially exposed two false positives, both fixed with regression tests before release: annotation suffixes such as （企业名称） treated as a different bidder name (v0.2.4), and non-name tokens extracted as personnel (v0.2.5). After fixes: single-file check 0 high / 0 conflicts; 134 automated tests pass.
 - A mostly-scanned 61 MB document correctly reported partial coverage instead of a false pass.
+
+## v0.2.5 first public release — final acceptance (2026-12-17)
+
+- Repository published: https://github.com/arcstanx-dot/tenderguard-cn
+  (52 files, directory structure preserved).
+- GitHub CI green on the published commit: Python 3.10 / 3.11 / 3.12
+  jobs all succeeded (run #1, 27s; only Node.js 20 deprecation
+  warnings). Item 7 above is therefore verified post-publish.
+- Release v0.2.5 published with known-limitations notes; 3 maintainer
+  issues opened for real follow-up work (validation fixtures,
+  unlabeled-table extraction, Windows install walkthrough).
+- Topics, social preview, profile bio and pinned repository set.
+- Not yet done at first release: PyPI publication, Windows/Linux
+  end-to-end install verification beyond CI, offline-run evidence.
