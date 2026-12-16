@@ -1,0 +1,198 @@
+# CLI reference / CLI 参数参考
+
+![Architecture](../assets/architecture.svg)
+
+## `tenderguard`
+
+```text
+usage: tenderguard [-h] [--version] {check,compare} ...
+```
+
+| Option | Meaning |
+| --- | --- |
+| `-h`, `--help` | Show help and exit |
+| `--version` | Show version and exit |
+
+## `tenderguard check`
+
+```text
+usage: tenderguard check [-h] [--json] [--out PATH]
+                         [--fail-on {high,warning,never}]
+                         [--role {auto,tender,bid,amendment,report,template}]
+                         file
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `file` | Document to check. Supported: `.txt`, `.md`, `.markdown`, `.csv`, `.pdf`, `.docx`, `.xlsx` |
+| `--json` | Print the full result as JSON instead of a Markdown report |
+| `--out PATH` | Write the report to `PATH` (`.json` suffix writes JSON, anything else Markdown). The exit code still reflects findings |
+| `--fail-on {high,warning,never}` | Exit `1` when a finding at or above this level exists. Default `high`; `never` reports without blocking on findings (incomplete parsing still exits `2`) |
+| `--role {auto,tender,bid,amendment,report,template}` | Document role. `auto` (default) detects from title/chapter features; bid-only rules (formal requirements) run only for `bid` |
+
+## Exit codes / 退出码
+
+| Code | Meaning |
+| --- | --- |
+| `0` | No finding at or above the `--fail-on` level |
+| `1` | Findings at or above the `--fail-on` level |
+| `2` | Usage error, the file cannot be read, or parsing is incomplete (scanned-image PDF / abnormally little text — no verdict possible, never a pass) |
+
+## JSON output shape
+
+```json
+{
+  "tool": "tenderguard-cn",
+  "version": "0.2.0",
+  "source": "sample_tender.md",
+  "characters": 673,
+  "role": {"role": "tender", "label": "招标文件", "source": "auto",
+           "confidence": "high", "scores": {}, "evidence": []},
+  "parse_status": {"status": "ok", "characters": 673,
+                   "nonspace_characters": 600, "format": "md",
+                   "pages": null, "chars_per_page": null, "message": null},
+  "summary": {
+    "high": 5,
+    "warning": 0,
+    "notice": 0,
+    "rejection_clauses": 5,
+    "placeholders": 2,
+    "conflicts": 4,
+    "not_applicable": 1,
+    "skipped": 1
+  },
+  "key_info": [],
+  "dates": {},
+  "date_warnings": [],
+  "findings": [],
+  "rejection_clauses": [],
+  "formal_checklist": [],
+  "skipped_rules": [{"rule": "formal_checklist", "label": "...", "reason": "..."}]
+}
+```
+
+Each finding carries `severity`, `category`, `title`, `values` and
+`occurrences` (line number, quoted evidence, matched value).
+
+## Library API
+
+```python
+from tenderguard import check_file, check_text, render_markdown
+
+result = check_file("bid.docx")     # raises on unreadable files
+result = check_file("bid.docx", role="bid")   # pin the document role
+result = check_text(text, source="inline")
+report = render_markdown(result)
+```
+
+## `tenderguard compare` / 招投标对照
+
+```text
+usage: tenderguard compare [-h] [--amendment PATH] [--section SECTION]
+                           [--strict] [--json] [--out PATH]
+                           [--fail-on {high,warning,never}]
+                           tender bid
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `tender` | Tender document （招标文件） |
+| `bid` | Bid document （投标文件） |
+| `--amendment PATH` | Clarification / amendment document （答疑/变更文件）; repeatable. A single agreed new submission deadline or price cap overrides the original tender value and the override is reported; conflicting values across amendments are reported for manual confirmation and never auto-picked. Changes to unsupported fields （工期/保证金/有效期/人员/资质） flag possibly-unhandled changes and downgrade related high findings |
+| `--section SECTION` | Pin one section （第一标段 / 1). Section-dependent rules run only when both documents explicitly name exactly that section; otherwise they are skipped as not-checked |
+| `--strict` | Exit `1` when `coverage_status` is `partial` (required items not extracted/checked, unhandled amendment change, or section guard skip). Incomplete parsing still exits `2` and takes priority |
+| `--json` | Print the full result as JSON instead of a Markdown report |
+| `--out PATH` | Write the report to `PATH` (`.json` writes JSON, anything else Markdown); refuses to overwrite any source file |
+| `--fail-on {high,warning,never}` | Same semantics as `check`; incomplete parsing of either document still exits `2` |
+
+If the tender slot detects as a bid document (or vice versa) the report
+warns that the files may be swapped and still compares in the order given.
+
+### Compare JSON schema
+
+```json
+{
+  "tool": "tenderguard-cn",
+  "version": "0.2.0",
+  "mode": "compare",
+  "warnings": ["..."],
+  "tender": {
+    "source": "tender.pdf",
+    "role": {"role": "tender", "...": "..."},
+    "parse_status": {"status": "ok", "...": "..."},
+    "requirements": {
+      "project_name": {"value": "...", "display": "...", "line": 8,
+                       "evidence": "..."},
+      "project_code": null,
+      "section": null,
+      "max_price": {"value": 1200000.0, "display": "1,200,000.00元",
+                    "line": 13, "evidence": "..."},
+      "bond": null, "duration": null, "validity": null,
+      "submission_deadline": null, "opening_time": null,
+      "qualification": null,
+      "project_manager_requirement": null,
+      "chief_engineer_requirement": null
+    },
+    "rejection_clauses": []
+  },
+  "bid": {
+    "source": "bid.docx",
+    "role": {"role": "bid", "...": "..."},
+    "parse_status": {"status": "ok", "...": "..."},
+    "responses": {
+      "bidder_name": null, "project_name": null, "project_code": null,
+      "section": null, "total_price": null, "total_price_cn": null,
+      "duration": null, "validity": null, "project_manager": null,
+      "chief_engineer": null, "bond": null, "bond_form": null
+    }
+  },
+  "amendments": [{"source": "clarification.pdf", "role": {},
+                  "max_price": null, "submission_deadline": null}],
+  "overrides": [{"item": "max_price", "label": "最高限价",
+                 "original": "...", "amended": "...", "source": "..."}],
+  "coverage": [
+    {"item": "project_name", "label": "项目名称",
+     "tender_value": "...", "bid_value": "...",
+     "status": "consistent | inconsistent | not_extracted | not_checked",
+     "status_label": "一致 | 不一致 | 未抽到 | 未检查",
+     "tender_evidence": {"value": "...", "line": 8, "evidence": "..."},
+     "bid_evidence": {"value": "...", "line": 14, "evidence": "..."},
+     "note": ""}
+  ],
+  "findings": [
+    {"severity": "high | warning | notice", "category": "compare",
+     "rule": "total_over_cap", "title": "...", "detail": "...",
+     "suggestion": "...", "values": ["招标：...", "投标：..."],
+     "tender": {"value": "...", "line": 13, "evidence": "..."},
+     "bid": {"value": "...", "line": 19, "evidence": "..."},
+     "occurrences": []}
+  ],
+  "summary": {"high": 0, "warning": 0, "notice": 0, "consistent": 0,
+              "inconsistent": 0, "not_extracted": 0, "not_checked": 0,
+              "rejection_clauses": 0}
+}
+```
+
+Field notes:
+
+- Every extracted field is either `null` （未抽到， never invented) or
+  `{value, display, line, evidence}`; amounts are in yuan (`value` is a
+  number), durations/validity in days （月≈30天，年≈365天）, deadlines as
+  `YYYY-MM-DD HH:MM`.
+- Coverage `status` is one of `consistent` / `inconsistent` /
+  `not_extracted` / `not_checked`. `not_extracted` and `not_checked` are
+  never counted as passed.
+- Compare findings always carry `rule`, `detail`, `suggestion` and
+  two-sided evidence (`tender` / `bid`, either may be `null` when that
+  side could not be extracted).
+
+### Compare library API
+
+```python
+from tenderguard import compare_files, compare_texts, render_compare_markdown
+
+result = compare_files("tender.pdf", "bid.docx",
+                       amendments=["clarification.pdf"])
+result = compare_texts(tender_text, bid_text)
+report = render_compare_markdown(result)
+```
