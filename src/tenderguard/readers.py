@@ -18,13 +18,10 @@ class TenderGuardError(Exception):
 
 
 def _missing(kind: str, package: str) -> TenderGuardError:
-    # Not on PyPI yet: point at a source checkout, never at a package
-    # name that does not exist there.
     return TenderGuardError(
-        f"读取 {kind.upper()} 需要可选依赖 {package}。本项目尚未发布到 PyPI，"
-        f"请在源码目录安装：pip install '.[{kind}]'"
-        "（或 pip install '.[all]' 一次装齐；"
-        "仓库：https://github.com/arcstanx-dot/tenderguard-cn）"
+        f"读取 {kind.upper()} 需要可选依赖 {package}。"
+        f"请安装：pip install 'tenderguard-cn[{kind}]'"
+        "（或 pip install 'tenderguard-cn[all]' 一次装齐）"
     )
 
 
