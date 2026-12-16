@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tenderguard-cn"
-version = "0.2.5"
+version = "0.2.6"
 description = "Offline, deterministic linter for Chinese tender and bid documents. Detects potential rejection risks, cross-document inconsistencies, and placeholder leftovers—with traceable evidence for human review. No uploads. No external AI APIs."
 readme = "README.md"
 license = { text = "MIT" }
@@ -39,10 +39,11 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-pdf = ["PyMuPDF>=1.24"]
+pdf = ["pypdf>=4"]
+pdf-mupdf = ["PyMuPDF>=1.24"]
 docx = ["python-docx>=1.1"]
 xlsx = ["openpyxl>=3.1"]
-all = ["PyMuPDF>=1.24", "python-docx>=1.1", "openpyxl>=3.1"]
+all = ["pypdf>=4", "python-docx>=1.1", "openpyxl>=3.1"]
 dev = ["pytest>=8"]
 
 [project.scripts]

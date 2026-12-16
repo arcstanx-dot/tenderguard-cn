@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.2.6
+
+Credibility fixes after the first public release:
+
+- PDF extraction now defaults to pypdf (BSD-licensed). PyMuPDF
+  (AGPL/commercial dual-licensed) moved to the optional
+  `.[pdf-mupdf]` extra and is used only when pypdf is absent.
+  Compared on five real local PDFs (70–847 pages): extracted
+  character counts within 0–1.1% of PyMuPDF, identical key-field
+  hits. Per-page character counts are recorded; mixed
+  text/scanned PDFs list the suspected scanned/blank page numbers,
+  report `coverage_status: partial`, and fail under `--strict`
+  instead of passing silently.
+- DOCX extraction follows native document order: paragraphs and
+  tables are interleaved as they appear, instead of all tables
+  being appended after the body.
+- A deadline date without a clock time is now
+  `time_status: not_specified`; the previous silent 17:00 default
+  no longer feeds comparisons (an amendment stating only the same
+  date does not override a specified time).
+- Amount-mismatch wording no longer says “以大写为准”: findings now
+  ask for checking the actual bid price and the tender's amount
+  correction rules.
+- Missing-dependency and Skill install hints point at a source
+  checkout (not on PyPI yet) instead of a nonexistent package name.
+- CI smoke test asserts exact exit codes: sample check `1`,
+  `--fail-on never` `0`, unreadable PDF `2`.
+- READMEs trimmed (English 447→245 lines, Chinese 389→206);
+  design notes and roadmap moved to `docs/design.md`.
+- Test suite grown from 134 to 142.
+
 ## 0.2.5 — First public release
 
 - Personnel name extraction no longer invents people: a real bid
