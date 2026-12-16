@@ -33,7 +33,9 @@ TenderGuard-CN 是一个在本地运行的招投标文件检查工具。
 
 ## 快速开始
 
-需要 Python 3.10+，核心文本检查零依赖。尚未发布到 PyPI，从源码安装：
+需要 Python 3.10+，核心文本检查零依赖。尚未发布到 PyPI，从源码安装。
+没用过 Python 的 Windows 用户请看
+[Windows 快速上手（小白版）](docs/windows-quickstart.md)。
 
 ```bash
 git clone https://github.com/arcstanx-dot/tenderguard-cn.git

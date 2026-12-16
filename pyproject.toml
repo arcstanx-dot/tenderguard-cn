@@ -21,6 +21,11 @@ keywords = [
     "cli",
     "offline",
     "document-checker",
+    "document-linter",
+    "document-validation",
+    "rule-engine",
+    "bidding",
+    "agent-skill",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -35,6 +40,9 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Office/Business",
     "Topic :: Text Processing",
+    "Topic :: Text Processing :: Markup",
+    "Topic :: Utilities",
+    "Intended Audience :: End Users/Desktop",
 ]
 dependencies = []
 
@@ -53,6 +61,8 @@ tenderguard = "tenderguard.cli:main"
 Homepage = "https://github.com/arcstanx-dot/tenderguard-cn"
 Repository = "https://github.com/arcstanx-dot/tenderguard-cn"
 Issues = "https://github.com/arcstanx-dot/tenderguard-cn/issues"
+Documentation = "https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/cli.md"
+Changelog = "https://github.com/arcstanx-dot/tenderguard-cn/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
