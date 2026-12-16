@@ -1,0 +1,30 @@
+# Example: gate a document pipeline with TenderGuard-CN.
+#
+# WARNING: GitHub-hosted runners upload your files to a third party.
+# For confidential bid documents, run this on a self-hosted runner
+# (runs-on: self-hosted) or on your own machine instead.
+name: TenderGuard
+
+on:
+  push:
+    paths:
+      - "docs/**/*.md"
+  workflow_dispatch:
+
+jobs:
+  lint-documents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install TenderGuard-CN
+        run: |
+          git clone --depth 1 https://github.com/arcstanx-dot/tenderguard-cn.git /tmp/tenderguard-cn
+          pip install /tmp/tenderguard-cn
+      - name: Lint the bundled sample (report only)
+        run: tenderguard check /tmp/tenderguard-cn/examples/sample_tender.md --fail-on never
+      # Point this at your own document to gate on high-severity findings:
+      # - name: Lint bid document
+      #   run: tenderguard check bid.docx --json --out tenderguard-report.json
