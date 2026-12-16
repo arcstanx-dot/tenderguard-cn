@@ -25,15 +25,15 @@ TenderGuard-CN 是离线运行的确定性规则引擎（CLI + Python 库），�
 
 需要 Python 3.10+。核心文本检查零依赖。
 
-```bash
-# 发布到 PyPI 后
-pip install tenderguard-cn
+本项目尚未发布到 PyPI，从源码安装：
 
-# 从源码安装（当前方式，在仓库根目录执行）
+```bash
+git clone https://github.com/arcstanx-dot/tenderguard-cn.git
+cd tenderguard-cn
 pip install .
 
 # PDF / DOCX / XLSX 需要可选依赖，按需装
-pip install '.[pdf]'    # PyMuPDF
+pip install '.[pdf]'    # pypdf（BSD）；PyMuPDF 为可选 .[pdf-mupdf]（AGPL/商业双许可）
 pip install '.[docx]'   # python-docx（含表格抽取）
 pip install '.[xlsx]'   # openpyxl
 pip install '.[all]'    # 一次装齐
@@ -128,7 +128,7 @@ tenderguard compare 招标文件.pdf 投标文件.docx --amendment 答疑变更.
    单独列出来请用户人工确认，不许合并进“其余都一致”。
 5. **给可执行整改清单**：每条问题落到“改哪个文件第几行、改成
    什么或核对什么”，不要只复述问题。涉及金额/工期等数值时，指出
-   以哪一侧为准（如大小写不一致以大写为准、总价超限价须降价或
+   以哪一侧为准（如大小写不一致须核对实际报价及招标文件修正规则、总价超限价须降价或
    核对限价是否已被答疑变更）。
 6. **改完复查对比**：用户改完后重跑同一条命令，对比前后高危/
    警告数量和覆盖表状态，确认问题真的消了、没有引入新问题，再
