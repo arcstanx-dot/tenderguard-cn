@@ -1,0 +1,169 @@
+# Changelog
+
+## 0.2.5 — First public release
+
+- Personnel name extraction no longer invents people: a real bid
+  document's 总监理工程师 conflict values mixed in non-names such as
+  工作年限 / 理工程师 / 牵头, harvested from personnel-table headers
+  and prose. Candidates must now look like a person's name (2-4 hanzi,
+  or an ethnic-minority name joined with ``·``), must not contain
+  post/qualification/field words （工作年限/职称/专业/资格/证书/牵头/
+  负责/主持/担任/工程师/监理/经理/年限/经验/学历/年龄 …), must not end
+  in a job title （工程师/经理/主任/总监 …), and must come from an
+  explicit label (``总监理工程师：张三``, ``总监理工程师 姓名：张三``,
+  table cells) — prose such as ``总监理工程师牵头…`` is not extracted.
+  Genuinely different labelled names still report a high-severity
+  conflict. Test suite grown from 127 to 134.
+
+## Pre-release development
+
+Internal milestones below (0.1.0–0.2.4) were not publicly released.
+
+### 0.2.4
+
+- Annotation-only bracket suffixes are no longer part of a name: a real
+  bid stating the bidder as both ``某公司`` and ``某公司（企业名称）``
+  was reported as a high-severity 投标人名称 conflict. Name comparison
+  in consistency checks and `compare` now strips trailing annotations
+  from a fixed word list （企业名称/投标人名称/盖章/公章/签字/姓名 …,
+  including combinations and repeats), and person extraction accepts
+  label annotations such as ``总监理工程师（姓名）：张三``.
+  Substantive qualifiers are kept: ``某公司（某市分公司）`` still
+  conflicts with ``某公司``, and a genuinely different company still
+  reports high severity. Test suite grown from 121 to 127.
+
+### 0.2.3
+
+- Reference-only values are no longer extracted as facts: a labelled
+  value that is a pure cross-reference （项目名称：见投标人须知前附表、
+  最高限价：详见附件、项目编号：见招标公告、工期：按招标文件执行 …)
+  is treated as not extracted in `check` key info, consistency checks
+  and `compare` requirements/responses alike, so it can no longer
+  trigger a false 项目名称不一致. Extraction keeps looking and prefers
+  a substantive value elsewhere (e.g. the front-matter table row
+  ``项目名称 || 真值``); with no substantive value the field is
+  reported as 未抽到 (not extracted), never as a pass. Values carrying
+  real content alongside a reference are unaffected. Test suite grown
+  from 116 to 121.
+
+### 0.2.2
+
+Release-gate hardening (merged into the first public release; nothing
+published yet):
+
+- Multi-section safety guard: when tender/bid section numbers conflict,
+  or either document mixes multiple sections that cannot be isolated,
+  section-dependent rules （最高限价/工期/保证金/关键人员） are skipped and
+  reported as not checked — values are never compared across sections.
+  New `--section` pins a section only when both documents explicitly
+  name exactly that section.
+- Amendment handling: conflicting price caps / deadlines across
+  amendments are reported for manual confirmation, never auto-picked;
+  changes to unsupported fields （工期/保证金/有效期/人员资格/资质） flag
+  the coverage row as possibly-unhandled and downgrade related high
+  findings to warnings; an unreadable amendment marks the check
+  incomplete (exit `2`).
+- Coverage status: JSON/Markdown now carry `coverage_status`
+  (`complete`/`partial`) and the required-items list. New `--strict`
+  exits `1` when required items were not extracted/checked; incomplete
+  parsing still exits `2` and takes priority.
+- Skill privacy boundary stated verbatim in SKILL.md and both READMEs:
+  the engine runs locally, but the surrounding agent may transmit tool
+  outputs or excerpts to its model provider; sensitive documents belong
+  in the standalone CLI unless the agent environment is approved.
+- `docs/release-checklist.md` records delivery verification (wheel/sdist
+  build, clean-venv install outside the source tree, offline check,
+  history secret sweep, large-file behaviour). Test suite grown from
+  91 to 116 tests.
+
+### 0.2.1
+
+Agent Skill entry point (merged into the first public release; nothing
+published yet):
+
+- New `skills/tenderguard-cn/SKILL.md`: standard Agent Skill format for
+  Claude Code / Codex and compatible agents. Documents the division of
+  labour (deterministic engine for mechanical checks with evidence lines,
+  agent for meaning and fix lists), install steps, `check` / `compare`
+  workflow including `--amendment` and `--role`, exit-code semantics
+  (`2` = not fully checked, never a pass), reporting rules (high severity
+  first, “not detected ≠ missing”, not-extracted / not-checked never count
+  as passed, re-check after fixes), and red lines (documents stay local,
+  never uploaded; no invented company facts; not a substitute for
+  professional review; scanned PDFs reported as incompletely checked).
+  Every command and flag in the skill is verified against the real CLI.
+- New `skills/tenderguard-cn/scripts/run_check.py`: zero-dependency thin
+  wrapper; one command runs `check` / `compare` and prints a JSON summary
+  (findings with evidence, coverage for compare), with a clear install
+  hint when the engine is missing. Exit codes mirror the CLI.
+- README (English + Chinese) gains an “Agent Skill” section; roadmap:
+  Agent Skill done, local MCP wrapper is next. Test suite grown from 85
+  to 91 tests.
+
+### 0.2.0
+
+Tender-vs-bid comparison （招投标对照）, merged into the first public
+release (nothing published yet):
+
+- New `tenderguard compare <tender> <bid>` subcommand and library API
+  `compare_files` / `compare_texts` / `render_compare_markdown`.
+- Structured extraction on both sides with evidence lines: project
+  name/code/section, price cap, bond, duration, bid validity,
+  deadlines, qualification and key-personnel requirements (tender);
+  bidder name, total price (Arabic + Chinese uppercase), duration,
+  validity, project manager / chief supervision engineer, bond
+  statement (bid). Missing values are reported as 未抽到， never invented.
+- Cross-document rules: name/code/section mismatch, total over cap,
+  uppercase-vs-Arabic mismatch, duration over requirement, validity
+  shorter than required, bond mismatch (warning), required key person
+  not detected (warning, 未检出≠缺失）, bid placeholders. Name/section
+  normalisation and 元/万元/亿元 conversion prevent formatting
+  false alarms.
+- Coverage table first: every item shows tender value, bid value,
+  status （一致/不一致/未抽到/未检查） and two-sided evidence;
+  not-extracted / not-checked never count as passed. Every finding
+  carries a concrete fix suggestion.
+- `--amendment` (repeatable) for clarification/amendment documents:
+  a new deadline or price cap overrides the original tender value and
+  the override is reported. Swapped-file role mismatch warns and still
+  compares in the given order.
+- Sample tender/bid pair now demonstrates the comparison
+  (`examples/sample_compare_report.md`: 6 high, 2 warnings); test suite
+  grown from 60 to 85 tests.
+
+### 0.1.1
+
+Credibility fixes from real-document testing (merged into the first
+public release; 0.1.0 was never published):
+
+- Document-role detection (tender / bid / amendment / report / template /
+  unknown) with `--role` override. Bid-only rules no longer run on tender
+  documents: the formal-requirements checklist is explicitly listed as
+  not executed (`skipped_rules`, `summary.skipped` / `not_applicable`)
+  instead of producing noise or counting as passed.
+- Formal-requirement wording: "not detected ≠ missing, verify manually";
+  seals/signatures may exist outside the text layer.
+- Placeholders in template documents and quoted-form sections
+  （投标文件格式 / 合同条款） are `notice`, not high severity.
+- Consistency conflicts in review reports are downgraded to warnings.
+- Parse-completeness guard: scanned-image PDFs (few extracted characters
+  per page) and abnormally short texts report `parse_status: partial`
+  and exit `2` — incomplete parsing is never a pass.
+- Finding de-duplication; JSON gains `role`, `parse_status`,
+  `skipped_rules` and `summary.notice` / `skipped` / `not_applicable`.
+- New synthetic bid sample (`examples/sample_bid.md`); test suite grown
+  from 44 to 60 tests.
+
+### 0.1.0
+
+- Initial release.
+- Key-fact and key-date extraction for Chinese tender documents
+  (submission/opening deadlines, clarification and document-sale cut-offs),
+  with evidence line numbers and explicit missing-value warnings.
+- Rejection / invalid-bid clause scanning with evidence lines.
+- Whole-document consistency checks: names, bid total, Chinese uppercase
+  amount cross-check, bid rate, duration, datetimes, key personnel.
+- Template placeholder detection and a formal-requirements checklist.
+- Markdown and JSON reports; CI-friendly exit codes (`--fail-on`).
+- Zero-dependency core for TXT/Markdown/CSV; optional PyMuPDF,
+  python-docx and openpyxl readers for PDF/DOCX/XLSX.
