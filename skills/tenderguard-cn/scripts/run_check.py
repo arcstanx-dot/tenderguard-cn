@@ -91,7 +91,20 @@ def _summarise(result: dict, mode: str) -> dict:
     return summary
 
 
+def _force_utf8_stdio() -> None:
+    # Windows consoles default to a legacy code page (e.g. cp1252);
+    # Chinese JSON output would raise UnicodeEncodeError there.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _force_utf8_stdio()
     parser = argparse.ArgumentParser(
         description="TenderGuard-CN 薄封装：check/compare 并输出 JSON 摘要"
     )
