@@ -29,7 +29,8 @@ def test_key_info_extraction():
 
 def test_key_dates_all_slots():
     dates, warnings = extract_dates(SAMPLE)
-    assert dates["sale"]["datetime"] == "2027-03-08 17:00"
+    assert dates["sale"]["datetime"].startswith("2027-03-08")
+    assert dates["sale"]["time_status"] == "not_specified"
     assert dates["sale"]["time_defaulted"] is True
     assert dates["clarification"]["datetime"] == "2027-03-12 17:00"
     assert dates["submission"]["datetime"] == "2027-03-22 09:30"
