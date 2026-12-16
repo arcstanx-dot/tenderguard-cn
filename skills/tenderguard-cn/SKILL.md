@@ -25,18 +25,24 @@ TenderGuard-CN 是离线运行的确定性规则引擎（CLI + Python 库），�
 
 需要 Python 3.10+。核心文本检查零依赖。
 
-本项目尚未发布到 PyPI，从源码安装：
+从 PyPI 安装：
+
+```bash
+pip install tenderguard-cn
+
+# PDF / DOCX / XLSX 需要可选依赖，按需装
+pip install 'tenderguard-cn[pdf]'    # pypdf（BSD）；PyMuPDF 为可选 tenderguard-cn[pdf-mupdf]（AGPL/商业双许可）
+pip install 'tenderguard-cn[docx]'   # python-docx（含表格抽取）
+pip install 'tenderguard-cn[xlsx]'   # openpyxl
+pip install 'tenderguard-cn[all]'    # 一次装齐
+```
+
+连不上 PyPI 时也可从源码安装：
 
 ```bash
 git clone https://github.com/arcstanx-dot/tenderguard-cn.git
 cd tenderguard-cn
-pip install .
-
-# PDF / DOCX / XLSX 需要可选依赖，按需装
-pip install '.[pdf]'    # pypdf（BSD）；PyMuPDF 为可选 .[pdf-mupdf]（AGPL/商业双许可）
-pip install '.[docx]'   # python-docx（含表格抽取）
-pip install '.[xlsx]'   # openpyxl
-pip install '.[all]'    # 一次装齐
+pip install '.[all]'
 ```
 
 装完用 `tenderguard --version` 确认可用。支持格式：`.txt`、`.md`、
