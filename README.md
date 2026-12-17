@@ -218,7 +218,7 @@ reproduce with short, fictional, desensitised snippets. See
 
 ## Testing and Reliability
 
-**184 tests** cover amount parsing, consistency conflicts, placeholders,
+**186 tests** cover amount parsing, consistency conflicts, placeholders,
 rejection clauses, date extraction (including unspecified times), readers (GBK, empty/binary, DOCX native order, mixed scanned PDFs), CLI exit codes, JSON output validated against the published schemas (`schemas/check-v1.schema.json`, `schemas/compare-v1.schema.json`; output carries `schema_version: 1.0`), stable rule IDs (`TG-A002` etc., see [docs/rules.md](docs/rules.md)), HTML report escaping, multi-file bid packages and their conflicts, amendment section scope, budget/cap separation, DOCX/XLSX header-row mapping, pure-JSON stdout, document roles, parse-completeness guards and tender-vs-bid comparison, each check with a false-positive guard case. CI runs Python 3.10/3.11/3.12 on Ubuntu plus Python 3.12 on Windows (including a Chinese-filename smoke test) and asserts exit codes `1`/`0`/`2` on the bundled sample. No coverage or accuracy percentage is claimed.
 
 ```bash
