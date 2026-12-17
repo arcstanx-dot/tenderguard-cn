@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.2 (unreleased)
+
+- Fix TG-A001 evidence attribution: the bid document's figures
+  amount was parked in the finding's "tender" slot, so Markdown/HTML
+  compare reports labelled bid evidence as 招标侧 (JSON source_file
+  was correct). Both amounts now report as 投标小写/投标大写 on the
+  bid side, with regression tests.
+
 ## 0.4.1
 
 - Packaging: SPDX `license = "MIT"` (setuptools>=77), dropping the

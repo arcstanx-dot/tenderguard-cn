@@ -193,7 +193,7 @@ print(render_compare_markdown(compared))
 
 ## 测试与可靠性
 
-**184 项测试**覆盖金额解析、一致性冲突、占位符、废标条款、日期抽取（含时刻未指定）、读取器（GBK、空/二进制、DOCX 原生顺序、混合扫描 PDF）、CLI 退出码、JSON、文档角色、解析完整性护栏与招投标对照，每项检查带误报防线用例。CI 跑 Ubuntu Python 3.10/3.11/3.12 与 Windows Python 3.12（含中文文件名冒烟），冒烟断言退出码 `1`/`0`/`2`。每条发现带稳定规则编号（如 `TG-A002`，见 docs/rules.md）；JSON 输出带 `schema_version: 1.0`，结构见 schemas/ 下的 JSON Schema。不宣称覆盖率或准确率。
+**189 项测试**覆盖金额解析、一致性冲突、占位符、废标条款、日期抽取（含时刻未指定）、读取器（GBK、空/二进制、DOCX 原生顺序、混合扫描 PDF）、CLI 退出码、JSON、文档角色、解析完整性护栏与招投标对照，每项检查带误报防线用例。CI 跑 Ubuntu Python 3.10/3.11/3.12 与 Windows Python 3.12（含中文文件名冒烟），冒烟断言退出码 `1`/`0`/`2`。每条发现带稳定规则编号（如 `TG-A002`，见 docs/rules.md）；JSON 输出带 `schema_version: 1.0`，结构见 schemas/ 下的 JSON Schema。不宣称覆盖率或准确率。
 
 ```bash
 pip install -e '.[dev,all]'
