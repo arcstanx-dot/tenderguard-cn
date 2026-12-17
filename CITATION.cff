@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "TenderGuard-CN"
+abstract: "Offline, deterministic linter for Chinese tender and bid documents with evidence-backed findings."
+type: software
+authors:
+  - name: "arcstanx-dot"
+repository-code: "https://github.com/arcstanx-dot/tenderguard-cn"
+url: "https://github.com/arcstanx-dot/tenderguard-cn"
+license: MIT
+version: "0.4.2"
+date-released: "2026-12-17"
+keywords:
+  - "tender"
+  - "bid"
+  - "procurement"
+  - "compliance"
+  - "linter"
+  - "offline"
+  - "chinese"

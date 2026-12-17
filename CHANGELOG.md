@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.2 (unreleased)
+## 0.4.2 — 2026-12-17
 
 - Fix TG-A001 evidence attribution: the bid document's figures
   amount was parked in the finding's "tender" slot, so Markdown/HTML

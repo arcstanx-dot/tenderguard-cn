@@ -32,6 +32,21 @@ It reads PDF, DOCX, XLSX, TXT and Markdown files. It can also compare a tender w
 
 This is still an early release. Some fields may not be extracted, scanned pages are not OCR'd, and multi-lot comparisons are restricted when the relevant data cannot be isolated. A report with no findings is not a certificate of compliance.
 
+## At a glance
+
+| | |
+| --- | --- |
+| Version | 0.4.2, on [PyPI](https://pypi.org/project/tenderguard-cn/) |
+| Install + demo | `pip install tenderguard-cn` then `tenderguard demo` (bundled fictional sample, no real file needed) |
+| Tests / CI | 189 automated tests; CI on Python 3.10–3.12 incl. Windows |
+| Privacy | Fully offline, deterministic rules; no uploads, no external AI APIs, no account |
+| Formats | TXT/Markdown/CSV zero-dependency; PDF/DOCX/XLSX via extras |
+| Honesty | Incomplete extraction is reported as partial coverage, never as "passed" |
+| Machine-readable summary | [`llms.txt`](llms.txt) · [`codemeta.json`](codemeta.json) · [`CITATION.cff`](CITATION.cff) |
+| Evidence / maintenance | [`docs/evidence.md`](docs/evidence.md) · [`docs/maintenance.md`](docs/maintenance.md) · [`docs/compatibility.md`](docs/compatibility.md) |
+
+Input → output, from the bundled fictional demo (`tenderguard demo`): the sample bid prices ¥1,250,000 against a ¥1,200,000 cap, writes the amount in words as ¥1,200,000, and promises 200 days against a 180-day limit. The report flags all three with rule IDs and line-level evidence from both documents — `TG-A002` price over cap, `TG-A001` figures-vs-words mismatch, duration over limit — plus a coverage table (7 consistent / 4 inconsistent / 4 not checked, never rounded up to a pass). Full sample inputs and report: [`examples/`](examples/).
+
 ## Ecosystem
 
 TenderGuard-CN is the core engine of a small open-source toolkit, all maintained by the same author:

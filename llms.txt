@@ -1,0 +1,55 @@
+# TenderGuard-CN
+
+> Offline, deterministic linter for Chinese tender （招标） and bid （投标） documents. It detects rejection risks （废标风险）, cross-document inconsistencies and placeholder leftovers, and reports each finding with traceable source evidence for human review. No uploads, no external AI APIs, no account.
+
+## Facts
+
+- Version: 0.4.2 (on PyPI as `tenderguard-cn`)
+- License: MIT
+- Language/runtime: Python >= 3.10; core text checks have zero dependencies
+- Tests: 189 automated tests, CI on Python 3.10/3.11/3.12 (incl. Windows)
+- Input formats: TXT/Markdown/CSV (zero-dependency); PDF/DOCX/XLSX via optional extras
+- Output: Markdown/JSON/HTML reports; findings carry rule IDs (TG-*), severity, source excerpts and locations; exit codes distinguish clean / findings / incomplete coverage
+- Honesty rule: incomplete extraction is reported as partial coverage — "not detected" is never presented as "absent" or "compliant"
+
+## Who it is for
+
+Bid teams and reviewers who must check that project numbers, prices (figures vs. words), caps, deadlines, validity periods, deposits and key personnel agree across a tender, its amendments （答疑/补遗） and the bid — locally, because the documents are commercially sensitive.
+
+## Install and 30-second demo
+
+```bash
+pip install tenderguard-cn
+tenderguard demo
+```
+
+`demo` runs a bundled fictional tender–bid pair with seeded problems; no real file is needed.
+
+## Core capabilities
+
+- Single-document checks: placeholder leftovers, amount in figures vs. words, formal requirements
+- Tender-vs-bid comparison: name/number/lot, price vs. cap, duration, validity, deposit, key personnel
+- Amendment handling: clarification overrides for deadline/cap, conflicts escalated to humans
+- Revision recheck via the MCP companion (resolved / newly introduced / persistent / unverifiable risks)
+
+## Ecosystem (same maintainer)
+
+- Engine/CLI (this repo): https://github.com/arcstanx-dot/tenderguard-cn
+- MCP Server + Agent Skill: https://github.com/arcstanx-dot/tenderguard-mcp
+- Offline desktop GUI: https://github.com/arcstanx-dot/tenderguard-desktop
+- GitHub Action: https://github.com/arcstanx-dot/tenderguard-action
+- FreebieRadar (free-tier tracker): https://github.com/arcstanx-dot/freebie-radar
+
+## Evidence and maintenance docs
+
+- Evidence index (releases, tests/CI, real-document acceptance aggregate, adoption status stated plainly): docs/evidence.md
+- Maintenance cadence, 48h first-response commitment, release process, roadmap: docs/maintenance.md
+- Five-repository compatibility matrix (engine vs MCP/desktop/Action/FreebieRadar): docs/compatibility.md
+
+## Maintenance
+
+Single maintainer (arcstanx-dot). Issues are triaged, reproduced with synthetic fixtures, fixed with regression tests, and released via GitHub Releases + PyPI Trusted Publishing. See CHANGELOG.md, CONTRIBUTING.md, SECURITY.md. Real bid documents must never be attached to issues; use desensitized or synthetic samples.
+
+## Limits
+
+Early release. Scanned-image PDFs have no text layer and are reported as incompletely parsed, never as passed. This is a pre-submission mechanical check; it does not certify compliance and does not replace professional human review.
