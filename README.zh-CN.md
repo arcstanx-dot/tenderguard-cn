@@ -32,6 +32,18 @@ TenderGuard-CN 是一个在本地运行的招投标文件检查工具。
 
 项目目前还处于早期阶段。扫描件暂不支持 OCR，复杂表格和多标段文件仍有局限。没有报出问题，不代表标书没有问题。具体能查什么，请看[规则文档](docs/rules.md)。
 
+## 生态项目
+
+TenderGuard-CN 是同一作者维护的一套开源工具的核心引擎：
+
+| 项目 | 用途 |
+| --- | --- |
+| [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn) | 招投标文件离线一致性检查（本仓库） |
+| [TenderGuard-MCP](https://github.com/arcstanx-dot/tenderguard-mcp) | MCP Server + Agent Skill，AI 辅助检查与答疑复查 |
+| [TenderGuard Desktop](https://github.com/arcstanx-dot/tenderguard-desktop) | 离线桌面 GUI |
+| [TenderGuard Action](https://github.com/arcstanx-dot/tenderguard-action) | GitHub Action CI 检查 |
+| [白嫖雷达 FreebieRadar](https://github.com/arcstanx-dot/freebie-radar) | 免费权益发现、核验与本地管理 |
+
 ## 快速开始
 
 需要 Python 3.10+，核心文本检查零依赖。从 PyPI 安装：

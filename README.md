@@ -32,6 +32,18 @@ It reads PDF, DOCX, XLSX, TXT and Markdown files. It can also compare a tender w
 
 This is still an early release. Some fields may not be extracted, scanned pages are not OCR'd, and multi-lot comparisons are restricted when the relevant data cannot be isolated. A report with no findings is not a certificate of compliance.
 
+## Ecosystem
+
+TenderGuard-CN is the core engine of a small open-source toolkit, all maintained by the same author:
+
+| Project | Purpose |
+| --- | --- |
+| [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn) | Offline consistency checking for procurement and bidding documents (this repo) |
+| [TenderGuard-MCP](https://github.com/arcstanx-dot/tenderguard-mcp) | MCP Server and Agent Skill for AI-assisted checking and amendment recheck diffs |
+| [TenderGuard Desktop](https://github.com/arcstanx-dot/tenderguard-desktop) | Offline desktop GUI |
+| [TenderGuard Action](https://github.com/arcstanx-dot/tenderguard-action) | GitHub Action for CI checks |
+| [FreebieRadar](https://github.com/arcstanx-dot/freebie-radar) | Free-tier offer discovery, verification and local management |
+
 ## Quick Start
 
 Requires Python 3.10+. The core text checks have zero dependencies.
