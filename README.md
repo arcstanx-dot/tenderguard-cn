@@ -295,3 +295,9 @@ keep the core deterministic and local, ship tests including a false-positive gua
 
 [MIT](LICENSE). Optional dependencies keep their own licences:
 pypdf (BSD), python-docx (MIT), openpyxl (MIT); the optional PyMuPDF extra is AGPL/commercial dual-licensed.
+
+
+## Contributors
+
+A big thank-you to [@kristianalbertyn-svg](https://github.com/kristianalbertyn-svg), our first external contributor, for the fictional test cases in [#7](https://github.com/arcstanx-dot/tenderguard-cn/pull/7). Thoughtful examples like these make the checks sturdier for everyone — we're glad you're here.
+
