@@ -89,8 +89,9 @@ def _finding_html(finding: dict) -> list[str]:
                 f"{_e(ev.get('evidence'))}</p>")
     for occ in finding.get("occurrences", []):
         src = f"（{occ['source_file']}）" if occ.get("source_file") else ""
+        side = "投标侧" if occ.get("source_file") else ""
         lines.append(
-            f'<p class="evidence">{_e(src)}第 {_e(occ.get("line"))} 行：'
+            f'<p class="evidence">{side}{_e(src)}第 {_e(occ.get("line"))} 行：'
             f"{_e(occ.get('evidence'))}</p>")
     if finding.get("suggestion"):
         lines.append(f"<p>整改建议：{_e(finding['suggestion'])}</p>")

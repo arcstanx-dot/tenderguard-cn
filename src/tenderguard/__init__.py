@@ -4,7 +4,7 @@ Deterministic rules only. No network access, no external API, no API key:
 documents never leave the local machine.
 """
 
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 
 from .amounts import cn_amount_to_yuan
 from .compare import compare_files, compare_texts, render_compare_markdown

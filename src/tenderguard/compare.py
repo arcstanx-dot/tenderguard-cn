@@ -920,14 +920,23 @@ def compare_texts(
                              "not_extracted", f"{missing}未抽到，未对照（不计为通过）"))
     elif abs(total["value"] - cn["value"]) > 0.005:
         coverage.append(_row("amount_cn", "大小写金额", total, cn, "inconsistent", "小写 vs 大写，均在投标文件内"))
-        findings.append(_finding(
+        finding = _finding(
             "high", "amount_cn_mismatch", "大小写金额不一致",
             f"小写投标总价 {total['display']} 与大写金额 {cn['display']} 不一致；"
             "请核对实际报价及招标文件的金额修正规则后修正，不要默认以任一写法为准。",
             f"核对实际报价及适用修正规则后，修正投标文件第{cn['line']}行"
             "大写金额或小写总价，使两者一致。",
-            total, cn,
-        ))
+            None, total,
+        )
+        # Both amounts live in the bid document. Never park the bid's
+        # figures amount in the "tender" slot: renderers label that
+        # slot 招标侧, which misattributes bid evidence to the tender.
+        finding["values"] = [
+            f"投标小写：{total['display']}",
+            f"投标大写：{cn['display']}",
+        ]
+        finding["occurrences"] = [_evidence(cn)]
+        findings.append(finding)
     else:
         coverage.append(_row("amount_cn", "大小写金额", total, cn, "consistent", "小写 vs 大写，均在投标文件内"))
 
@@ -1434,7 +1443,8 @@ def render_compare_markdown(result: dict) -> str:
         for occ in finding.get("occurrences", []):
             if occ["line"] == bid_line:
                 continue
-            lines.append(f"  - 投标侧第 {occ['line']} 行：{display(occ['evidence'], 180)}")
+            src = f"（{occ['source_file']}）" if occ.get("source_file") else ""
+            lines.append(f"  - 投标侧{src}第 {occ['line']} 行：{display(occ['evidence'], 180)}")
         lines.append(f"  - 整改建议：{finding['suggestion']}")
         lines.append("")
 
