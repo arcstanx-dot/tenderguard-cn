@@ -86,6 +86,8 @@ tenderguard compare examples/sample_tender.md examples/sample_bid.md
 
 The bundled sample is a fictional tender with five seeded high-severity problems; the check reports all five with evidence lines and exits `1` (full report: [examples/sample_report.md](examples/sample_report.md)).
 
+For a fictional IT operations service procurement, compare the [service tender](examples/sample_service_tender.md) with its [bid](examples/sample_service_bid.md). The pair intentionally exceeds the price cap and service duration and falls short of the required bid validity.
+
 PDF / DOCX / XLSX parsing uses optional dependencies, installed on demand:
 
 ```bash
