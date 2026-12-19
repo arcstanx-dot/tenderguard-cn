@@ -69,6 +69,8 @@ tenderguard compare examples/sample_tender.md examples/sample_bid.md
 
 自带样例是虚构招标文件，埋了 5 处高危问题，逐条报出并附证据行，退出码 `1`（完整报告见 [examples/sample_report.md](examples/sample_report.md)）。
 
+如需查看虚构的运维服务采购样例，可对照[服务招标文件](examples/sample_service_tender.md)和[服务投标文件](examples/sample_service_bid.md)。样例故意设置了报价超限、服务周期过长和投标有效期不足三处不一致。
+
 PDF / DOCX / XLSX 解析是可选依赖，按需安装：
 
 ```bash
