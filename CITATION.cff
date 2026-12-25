@@ -8,8 +8,8 @@ authors:
 repository-code: "https://github.com/arcstanx-dot/tenderguard-cn"
 url: "https://github.com/arcstanx-dot/tenderguard-cn"
 license: MIT
-version: "0.4.2"
-date-released: "2026-12-17"
+version: "0.4.3"
+date-released: "2026-12-23"
 keywords:
   - "tender"
   - "bid"

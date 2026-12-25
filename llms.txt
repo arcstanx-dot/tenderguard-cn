@@ -4,12 +4,12 @@
 
 ## Facts
 
-- Version: 0.4.2 (on PyPI as `tenderguard-cn`)
+- Version: 0.4.3 in repo (PyPI upload pending; latest published 0.4.2 as `tenderguard-cn`)
 - License: MIT
 - Language/runtime: Python >= 3.10; core text checks have zero dependencies
-- Tests: 189 automated tests, CI on Python 3.10/3.11/3.12 (incl. Windows)
+- Tests: 213 automated tests, CI on Python 3.10/3.11/3.12 (incl. Windows)
 - Input formats: TXT/Markdown/CSV (zero-dependency); PDF/DOCX/XLSX via optional extras
-- Output: Markdown/JSON/HTML reports; findings carry rule IDs (TG-*), severity, source excerpts and locations; exit codes distinguish clean / findings / incomplete coverage
+- Output: Markdown/JSON/HTML reports plus a CSV findings checklist (`--csv`, one row per finding for Excel triage); findings carry rule IDs (TG-*), severity, source excerpts and locations; exit codes distinguish clean / findings / incomplete coverage
 - Honesty rule: incomplete extraction is reported as partial coverage — "not detected" is never presented as "absent" or "compliant"
 
 ## Who it is for
@@ -48,7 +48,7 @@ tenderguard demo
 
 ## Maintenance
 
-Single maintainer (arcstanx-dot). Issues are triaged, reproduced with synthetic fixtures, fixed with regression tests, and released via GitHub Releases + PyPI Trusted Publishing. See CHANGELOG.md, CONTRIBUTING.md, SECURITY.md. Real bid documents must never be attached to issues; use desensitized or synthetic samples.
+Single maintainer (arcstanx-dot), with two external contributors so far (kristianalbertyn-svg, PR #7; limeefun, PR #9 — see the Contributors wall in README.md). Issues are triaged, reproduced with synthetic fixtures, fixed with regression tests, and released via GitHub Releases + PyPI Trusted Publishing. See CHANGELOG.md, CONTRIBUTING.md, SECURITY.md. Real bid documents must never be attached to issues; use desensitized or synthetic samples.
 
 ## Limits
 

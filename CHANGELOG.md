@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.3 — 2026-12-23
+
+- New CSV findings checklist: `--csv PATH` on `check`, `compare` and
+  `demo` (library: `render_findings_csv`) writes one row per finding —
+  severity, rule ID, title, detail, suggestion, values and evidence
+  lines — so a bid team can split fixes across people in Excel.
+  Written as UTF-8 with BOM so Chinese text opens correctly;
+  document-controlled cells are guarded against spreadsheet formula
+  injection (`=`/`+`/`-`/`@` prefixes stay literal text). The file
+  contains evidence excerpts: treat it like the document itself.
+  `--csv` refuses to overwrite a source file or another output path,
+  and `--json` stdout stays pure JSON (the notice goes to stderr).
+  No findings yields a header-only checklist, never a pass claim.
+- README (EN + zh-CN) now carries a Contributors wall thanking the
+  first two external contributors by their merged PRs:
+  kristianalbertyn-svg (#7, first external contributor) and limeefun
+  (#9, service-procurement fictional sample pair).
+- 6 new tests (213 total); the previous 207 pass unchanged.
+
 ## 0.4.2 — 2026-12-17
 
 - Fix TG-A001 evidence attribution: the bid document's figures
@@ -7,6 +26,22 @@
   compare reports labelled bid evidence as 招标侧 (JSON source_file
   was correct). Both amounts now report as 投标小写/投标大写 on the
   bid side, with regression tests.
+- External audit hardening (gpt-6.1-sol review, every finding
+  reproduced before fixing; 18 new regression tests, 207 total):
+  deadline vs opening are no longer merged into one conflict
+  (TG-C005 is per-field); 中午11点 no longer parses as 23:00;
+  impossible clock times (25点) are `time_status: invalid`, not
+  "not specified"; year-less dates break year ties deterministically
+  (latest year); 第十一/第二十标段 normalise correctly; 负100万元
+  is not read as a positive amount; 注册资本 uppercase amounts are
+  not mistaken for the bid total; Markdown reports escape
+  document-derived HTML; partial parse status can no longer yield
+  `coverage_status: complete`; DOCX/XLSX zip-bomb and sparse-sheet
+  budgets; DOCX `w:sdt` content and blank-row table-block boundaries
+  preserved; all-blank XLSX rejected; hard-linked `--out`/`--html`
+  targets refused; HTML check report includes key dates and the
+  formal checklist; header-only PDF pages count as unchecked;
+  README links are absolute so the PyPI page works.
 
 ## 0.4.1
 

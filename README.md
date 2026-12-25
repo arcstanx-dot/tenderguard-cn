@@ -2,21 +2,21 @@
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-<img src="assets/logo.svg" width="80" alt="TenderGuard-CN logo">
+<img src="https://raw.githubusercontent.com/arcstanx-dot/tenderguard-cn/main/assets/logo.svg" width="80" alt="TenderGuard-CN logo">
 </picture>
 
 # TenderGuard-CN
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [简体中文](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/README.zh-CN.md)
 
 **Offline, evidence-backed linting for Chinese tender and bid documents.**
 
 [![CI](https://github.com/arcstanx-dot/tenderguard-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/arcstanx-dot/tenderguard-cn/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/tenderguard-cn.svg)](https://pypi.org/project/tenderguard-cn/)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-142D46.svg)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0D9488.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-142D46.svg)](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0D9488.svg)](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/LICENSE)
 
-<img src="assets/demo.png" width="920" alt="TenderGuard-CN compare on the bundled sample pair: coverage table and high-severity findings with two-sided evidence, exit code 1">
+<img src="https://raw.githubusercontent.com/arcstanx-dot/tenderguard-cn/main/assets/demo.png" width="920" alt="TenderGuard-CN compare on the bundled sample pair: coverage table and high-severity findings with two-sided evidence, exit code 1">
 
 </div>
 
@@ -36,16 +36,16 @@ This is still an early release. Some fields may not be extracted, scanned pages 
 
 | | |
 | --- | --- |
-| Version | 0.4.2, on [PyPI](https://pypi.org/project/tenderguard-cn/) |
+| Version | 0.4.3 in this repo (PyPI upload pending; latest published there is 0.4.2) — [PyPI](https://pypi.org/project/tenderguard-cn/) |
 | Install + demo | `pip install tenderguard-cn` then `tenderguard demo` (bundled fictional sample, no real file needed) |
-| Tests / CI | 189 automated tests; CI on Python 3.10–3.12 incl. Windows |
+| Tests / CI | 213 automated tests; CI on Python 3.10–3.12 incl. Windows |
 | Privacy | Fully offline, deterministic rules; no uploads, no external AI APIs, no account |
 | Formats | TXT/Markdown/CSV zero-dependency; PDF/DOCX/XLSX via extras |
 | Honesty | Incomplete extraction is reported as partial coverage, never as "passed" |
-| Machine-readable summary | [`llms.txt`](llms.txt) · [`codemeta.json`](codemeta.json) · [`CITATION.cff`](CITATION.cff) |
-| Evidence / maintenance | [`docs/evidence.md`](docs/evidence.md) · [`docs/maintenance.md`](docs/maintenance.md) · [`docs/compatibility.md`](docs/compatibility.md) |
+| Machine-readable summary | [`llms.txt`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/llms.txt) · [`codemeta.json`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/codemeta.json) · [`CITATION.cff`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/CITATION.cff) |
+| Evidence / maintenance | [`docs/evidence.md`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/evidence.md) · [`docs/maintenance.md`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/maintenance.md) · [`docs/compatibility.md`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/compatibility.md) |
 
-Input → output, from the bundled fictional demo (`tenderguard demo`): the sample bid prices ¥1,250,000 against a ¥1,200,000 cap, writes the amount in words as ¥1,200,000, and promises 200 days against a 180-day limit. The report flags all three with rule IDs and line-level evidence from both documents — `TG-A002` price over cap, `TG-A001` figures-vs-words mismatch, duration over limit — plus a coverage table (7 consistent / 4 inconsistent / 4 not checked, never rounded up to a pass). Full sample inputs and report: [`examples/`](examples/).
+Input → output, from the bundled fictional demo (`tenderguard demo`): the sample bid prices ¥1,250,000 against a ¥1,200,000 cap, writes the amount in words as ¥1,200,000, and promises 200 days against a 180-day limit. The report flags all three with rule IDs and line-level evidence — `TG-A002` price over cap and duration over limit with evidence from both documents, `TG-A001` figures-vs-words mismatch with both amounts on the bid side — plus a coverage table (7 consistent / 4 inconsistent / 4 not checked, never rounded up to a pass). Full sample inputs and report: [`examples/`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/examples/).
 
 ## Ecosystem
 
@@ -84,7 +84,7 @@ echo $? # 1 — the sample contains seeded inconsistencies on purpose
 tenderguard compare examples/sample_tender.md examples/sample_bid.md
 ```
 
-The bundled sample is a fictional tender with five seeded high-severity problems; the check reports all five with evidence lines and exits `1` (full report: [examples/sample_report.md](examples/sample_report.md)).
+The bundled sample is a fictional tender with five seeded high-severity problems; the check reports all five with evidence lines and exits `1` (full report: [examples/sample_report.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/examples/sample_report.md)).
 
 For a fictional IT operations service procurement, compare the [service tender](examples/sample_service_tender.md) with its [bid](examples/sample_service_bid.md). The pair intentionally exceeds the price cap and service duration and falls short of the required bid validity.
 
@@ -128,7 +128,7 @@ tenderguard check path/to/your-bid.docx --out report.md
 - Unfilled placeholders and selected submission requirements, where the available text supports a check.
 - Supported mismatches between tender requirements and bid responses, with evidence from both documents.
 
-See the [rule reference](docs/rules.md) for the implemented checks and their limitations.
+See the [rule reference](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/rules.md) for the implemented checks and their limitations.
 
 Checks run locally without an API key. Use `--strict` when incomplete required checks should fail an automated workflow.
 
@@ -145,14 +145,14 @@ Evidence line numbers refer to the extracted text (one line per paragraph / tabl
 
 ## Rules and Checks
 
-Five families, all deterministic pattern matching; the full catalogue (trigger conditions, severity, examples, false-positive boundaries) is in [docs/rules.md](docs/rules.md).
+Five families, all deterministic pattern matching; the full catalogue (trigger conditions, severity, examples, false-positive boundaries) is in [docs/rules.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/rules.md).
 
 - **Rejection-risk clauses （废标风险）** — every line stating a rejection
 consequence （废标 / 否决投标 / 投标无效 / 不予受理 / 取消投标资格 …) is listed with evidence for pre-submission review (`notice` level: a tender listing its own rules is not itself a defect).
 - **Whole-document consistency （全文一致性）** — the same labelled value
 with different values is a conflict: project/bidder name, total price, Chinese uppercase amount and its cross-check against Arabic numerals, bid rate, duration, submission/opening times, key personnel. Pointer sentences （见投标人须知前附表） are not treated as values; caps and bonds are never mistaken for the total price.
 - **Completeness and placeholders （完整性）** — leftover placeholders
-（, `XXX`, `××`, `____`, `TBD` …) are high severity. Key facts and four key dates are extracted with evidence; missing facts are reported as missing, never invented. A date without a clock time is flagged `time_status: not_specified` — no 17:00 is guessed.
+（, `XXX`, `××`, `____`, `TBD` …) are high severity (in template documents and quoted-form sections such as 投标文件格式 / 合同条款 they are `notice`, since placeholders are expected there). Key facts and four key dates are extracted with evidence; missing facts are reported as missing, never invented. A date without a clock time is flagged `time_status: not_specified` — no 17:00 is guessed.
 - **Formal requirements （形式要件）** — a 12-item checklist （签字 / 盖章 /
 密封 / 偏离表 …) for bid documents, worded "not detected ≠ missing, verify manually", because seals may exist as images or physical marks.
 - **Document roles （文档角色）** — tender / bid / amendment / report /
@@ -165,7 +165,7 @@ template / unknown, from title and chapter features. Bid-only rules run only for
 （一致 / 不一致 / 未抽到 / 未检查） and evidence lines on both sides. Unextracted and unchecked items are never shown as passed, and every finding carries a concrete fix suggestion.
 
 Multi-file bid packages （商务标/技术标/报价表分文件） are added with `--bid-extra` (repeatable): fields are extracted per file, fill gaps in the main bid file, and keep their source file name; texts are never concatenated, a same-semantic field stated differently across bid files is reported (`TG-C007`) with its coverage items not-checked and coverage partial, and an extra from another section is excluded (`TG-G006`) instead of being spliced across sections. A procurement budget is never treated as a price cap: budget-only tenders report over-budget separately (`TG-A007`) with the cap item not-checked. DOCX/XLSX horizontal tables are mapped by header column (single data row); headers never become field values and multi-row tables are reported ambiguous/partial instead of guessing a row. Amendments （答疑/变更） are added with `--amendment` (repeatable): the amendment's section scope is judged first — another section's amendment is excluded (`TG-G005`), an unclear scope is never auto-applied, and an unconflicting new deadline or price cap overrides the original requirement with the override stated; conflicting values across amendments make the cap item not-checked (`TG-G003`) and are never auto-picked; changes to unsupported fields （工期/保证金/有效期/人员/资质） are flagged with related high findings downgraded. **Multi-section guard:** section-dependent rules are skipped as not-checked when sections conflict or cannot be isolated — never compared across sections; `--section` unlocks them only when both documents name that one section. Reports carry `coverage_status` (complete/partial); `--strict` exits `1` on partial coverage. Worked example:
-[examples/sample_compare_report.md](examples/sample_compare_report.md).
+[examples/sample_compare_report.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/examples/sample_compare_report.md).
 
 ## CLI Usage
 
@@ -181,6 +181,7 @@ tenderguard compare tender.pdf bid.docx --out compare-report.md
 tenderguard compare tender.pdf bid.docx --amendment clarification.pdf
 tenderguard compare tender.pdf 商务标.docx --bid-extra 技术标.docx --bid-extra 报价表.xlsx
 tenderguard compare tender.pdf bid.docx --html report.html # single-file HTML, no external resources
+tenderguard compare tender.pdf bid.docx --csv checklist.csv # one row per finding, for Excel triage
 ```
 
 It is also a library:
@@ -195,11 +196,11 @@ amendments=["clarification.pdf"])
 print(render_compare_markdown(compared))
 ```
 
-Full parameter reference: [docs/cli.md](docs/cli.md). Design notes and roadmap: [docs/design.md](docs/design.md).
+Full parameter reference: [docs/cli.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/cli.md). Design notes and roadmap: [docs/design.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/design.md).
 
 ## Output and Evidence
 
-Every finding shows the conflicting values and the exact source lines:
+Conflict findings show the conflicting values and the exact source lines; other findings (placeholders, not-detected items, rejection clauses) show the evidence line or why the item was not checked:
 
 ```markdown
 ### [高危] 大小写金额不一致（核对实际报价及招标文件修正规则后修正）：小写 1,185,000.00元 vs 大写 1,180,000.00元
@@ -207,7 +208,7 @@ Every finding shows the conflicting values and the exact source lines:
 - 第 42 行：大写：人民币壹佰壹拾捌万元整
 ```
 
-The tool only reports conflicts and evidence. It never edits your document — which value is correct is a human decision.
+The tool only reports findings and evidence. It never edits your document — which value is correct is a human decision.
 
 ## Exit Codes
 
@@ -220,7 +221,7 @@ The tool only reports conflicts and evidence. It never edits your document — w
 ## CI/CD Integration
 
 Gate a document pipeline on the exit code; a ready-to-copy GitHub Actions example is in
-[examples/ci/github-actions.yml](examples/ci/github-actions.yml).
+[examples/ci/github-actions.yml](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/examples/ci/github-actions.yml).
 
 > [!WARNING]
 > Cloud CI runners upload your files to a third party. For confidential
@@ -230,7 +231,7 @@ Gate a document pipeline on the exit code; a ready-to-copy GitHub Actions exampl
 ## Agent Skill
 
 For coding agents the repository ships a skill at
-[`skills/tenderguard-cn/`](skills/tenderguard-cn/SKILL.md): the
+[`skills/tenderguard-cn/`](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/skills/tenderguard-cn/SKILL.md): the
 deterministic engine runs the mechanical checks with evidence lines, the agent handles meaning and the fix list. Install by copying the skill directory into your agent's skills folder and installing the engine with `pip install 'tenderguard-cn[all]'` (PDF/DOCX/XLSX included). The CLI remains the source of truth.
 
 ## Privacy and Security
@@ -241,14 +242,14 @@ external API, no API key, no telemetry.
 the same care as the document itself.
 - Never attach a real tender or bid document to a public issue or PR —
 reproduce with short, fictional, desensitised snippets. See
-[CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/CONTRIBUTING.md) and [SECURITY.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/SECURITY.md).
 - Agent Skill privacy boundary: TenderGuard-CN runs locally. The surrounding agent may transmit tool outputs or document excerpts to its model provider. Use the standalone CLI for sensitive documents unless the agent environment has been explicitly approved for such data.
 中文说明：TenderGuard-CN 本身在本机运行，但外围 agent 可能把工具输出或文档片段传给其模型服务商。敏感文件请使用独立 CLI 检查，除非该 agent 环境已被明确批准处理此类数据。
 
 ## Testing and Reliability
 
-**189 tests** cover amount parsing, consistency conflicts, placeholders,
-rejection clauses, date extraction (including unspecified times), readers (GBK, empty/binary, DOCX native order, mixed scanned PDFs), CLI exit codes, JSON output validated against the published schemas (`schemas/check-v1.schema.json`, `schemas/compare-v1.schema.json`; output carries `schema_version: 1.0`), stable rule IDs (`TG-A002` etc., see [docs/rules.md](docs/rules.md)), HTML report escaping, multi-file bid packages and their conflicts, amendment section scope, budget/cap separation, DOCX/XLSX header-row mapping, pure-JSON stdout, document roles, parse-completeness guards and tender-vs-bid comparison, each check with a false-positive guard case. CI runs Python 3.10/3.11/3.12 on Ubuntu plus Python 3.12 on Windows (including a Chinese-filename smoke test) and asserts exit codes `1`/`0`/`2` on the bundled sample. No coverage or accuracy percentage is claimed.
+**213 tests** cover amount parsing, consistency conflicts, placeholders,
+rejection clauses, date extraction (including unspecified times), readers (GBK, empty/binary, DOCX native order, mixed scanned PDFs), CLI exit codes, JSON output validated against the published schemas (`schemas/check-v1.schema.json`, `schemas/compare-v1.schema.json`; output carries `schema_version: 1.0`), stable rule IDs (`TG-A002` etc., see [docs/rules.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/rules.md)), HTML report escaping, multi-file bid packages and their conflicts, amendment section scope, budget/cap separation, DOCX/XLSX header-row mapping, pure-JSON stdout, document roles, parse-completeness guards and tender-vs-bid comparison, each check with a false-positive guard case. CI runs Python 3.10/3.11/3.12 on Ubuntu plus Python 3.12 on Windows (including a Chinese-filename smoke test) and asserts exit codes `1`/`0`/`2` on the bundled sample. No coverage or accuracy percentage is claimed.
 
 ```bash
 pip install -e '.[dev,all]'
@@ -284,22 +285,30 @@ exits `2` and says so; mixed documents name the unchecked pages.
 
 **False positive?** The evidence lines show what triggered the rule.
 Open an issue with a short fictional snippet; see
-[docs/rules.md](docs/rules.md) for known boundaries. Custom rules are
+[docs/rules.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/docs/rules.md) for known boundaries. Custom rules are
 not configurable yet — rule requests are welcome via the issue template.
 
 ## Contributing
 
 Issues and pull requests are welcome. Read
-[CONTRIBUTING.md](CONTRIBUTING.md) first — never attach real documents,
+[CONTRIBUTING.md](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/CONTRIBUTING.md) first — never attach real documents,
 keep the core deterministic and local, ship tests including a false-positive guard case for every new check.
-
-## License
-
-[MIT](LICENSE). Optional dependencies keep their own licences:
-pypdf (BSD), python-docx (MIT), openpyxl (MIT); the optional PyMuPDF extra is AGPL/commercial dual-licensed.
-
 
 ## Contributors
 
-A big thank-you to [@kristianalbertyn-svg](https://github.com/kristianalbertyn-svg), our first external contributor, for the fictional test cases in [#7](https://github.com/arcstanx-dot/tenderguard-cn/pull/7). Thoughtful examples like these make the checks sturdier for everyone — we're glad you're here.
+Real people who improved this project with merged pull requests —
+thank you:
 
+| Contributor | Contribution |
+| --- | --- |
+| [@kristianalbertyn-svg](https://github.com/kristianalbertyn-svg) | First external contributor: tender-validation fixtures direction ([PR #7](https://github.com/arcstanx-dot/tenderguard-cn/pull/7), merged 2026-12-18) |
+| [@limeefun](https://github.com/limeefun) | Second external contributor: fictional service-procurement tender/bid sample pair ([PR #9](https://github.com/arcstanx-dot/tenderguard-cn/pull/9), merged 2026-12-19, closing good first issue #8) |
+
+Your name could be next: pick a
+[good first issue](https://github.com/arcstanx-dot/tenderguard-cn/issues)
+or bring a fictional fixture of your own.
+
+## License
+
+[MIT](https://github.com/arcstanx-dot/tenderguard-cn/blob/main/LICENSE). Optional dependencies keep their own licences:
+pypdf (BSD), python-docx (MIT), openpyxl (MIT); the optional PyMuPDF extra is AGPL/commercial dual-licensed.
