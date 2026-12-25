@@ -51,8 +51,13 @@ def test_person_and_company_conflicts():
 
 
 def test_deadline_conflict():
-    text = "投标截止时间：2027年3月22日09时30分\n开标时间：2027年3月23日09时30分\n"
-    assert any("开标/截止时间" in t for t in titles(check_consistency(text)))
+    # Same field stated twice with different values conflicts; the
+    # deadline and the opening are different events, so opening after
+    # the deadline (same day or next day) is not a conflict.
+    text = "投标截止时间：2027年3月22日09时30分\n投标截止时间：2027年3月23日09时30分\n"
+    assert any("投标截止时间" in t for t in titles(check_consistency(text)))
+    ok = "投标截止时间：2027年3月22日09时00分\n开标时间：2027年3月22日10时00分\n"
+    assert not any("时间" in t for t in titles(check_consistency(ok)))
 
 
 def test_rate_conflict():

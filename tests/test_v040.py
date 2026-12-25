@@ -236,5 +236,6 @@ def test_demo_json_is_pure(capsys):
     assert main(["demo", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["mode"] == "compare"
-    assert payload["version"] == "0.4.2"
+    from tenderguard import __version__
+    assert payload["version"] == __version__
     assert payload["summary"]["high"] >= 3
