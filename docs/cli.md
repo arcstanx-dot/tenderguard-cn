@@ -16,7 +16,7 @@ usage: tenderguard [-h] [--version] {check,compare,demo} ...
 ## `tenderguard check`
 
 ```text
-usage: tenderguard check [-h] [--json] [--html PATH] [--out PATH]
+usage: tenderguard check [-h] [--json] [--html PATH] [--out PATH] [--csv PATH]
                          [--fail-on {high,warning,never}] [--strict]
                          [--role {auto,tender,bid,amendment,report,template}]
                          file
@@ -28,6 +28,7 @@ usage: tenderguard check [-h] [--json] [--html PATH] [--out PATH]
 | `--json` | Print the full result as JSON instead of a Markdown report. Stdout stays pure JSON even with `--html`/`--out`; human notices go to stderr |
 | `--html PATH` | Also write a single-file HTML report to `PATH` (inline CSS only, no external resources; document text is escaped). Refuses to overwrite a source file |
 | `--out PATH` | Write the report to `PATH` (`.json` suffix writes JSON, anything else Markdown). The exit code still reflects findings |
+| `--csv PATH` | Also write a CSV findings checklist to `PATH` (one row per finding: severity, rule ID, title, detail, suggestion, values, evidence; UTF-8 with BOM for Excel; formula-injection guarded). Contains evidence excerpts — treat like the document. Refuses to overwrite a source file or another output path; no findings means a header-only file, not a pass |
 | `--fail-on {high,warning,never}` | Exit `1` when a finding at or above this level exists. Default `high`; `never` reports without blocking on findings (incomplete parsing still exits `2`) |
 | `--strict` | Exit `1` when `coverage_status` is `partial` (incomplete parsing, or unchecked scanned/blank pages in a mixed PDF). Incomplete parsing still exits `2` and takes priority |
 | `--role {auto,tender,bid,amendment,report,template}` | Document role. `auto` (default) detects from title/chapter features; bid-only rules (formal requirements) run only for `bid` |
@@ -87,7 +88,7 @@ JSON output carries `tool`, `version` and `schema_version: "1.0"`.
 ## `tenderguard demo`
 
 ```text
-usage: tenderguard demo [-h] [--json] [--html PATH] [--out PATH]
+usage: tenderguard demo [-h] [--json] [--html PATH] [--out PATH] [--csv PATH]
 ```
 
 Runs a built-in fictional tender/bid pair with seeded problems
@@ -99,12 +100,13 @@ output file cannot be written). `--json` prints pure JSON.
 ## Library API
 
 ```python
-from tenderguard import check_file, check_text, render_markdown
+from tenderguard import check_file, check_text, render_findings_csv, render_markdown
 
 result = check_file("bid.docx")     # raises on unreadable files
 result = check_file("bid.docx", role="bid")   # pin the document role
 result = check_text(text, source="inline")
 report = render_markdown(result)
+checklist = render_findings_csv(result)  # write with encoding="utf-8-sig" for Excel
 ```
 
 ## `tenderguard compare` / 招投标对照
@@ -113,6 +115,7 @@ report = render_markdown(result)
 usage: tenderguard compare [-h] [--amendment PATH] [--bid-extra PATH]
                            [--section SECTION]
                            [--strict] [--json] [--html PATH] [--out PATH]
+                           [--csv PATH]
                            [--fail-on {high,warning,never}]
                            tender bid
 ```
@@ -128,6 +131,7 @@ usage: tenderguard compare [-h] [--amendment PATH] [--bid-extra PATH]
 | `--strict` | Exit `1` when `coverage_status` is `partial` (required items not extracted/checked, unhandled amendment change, or section guard skip). Incomplete parsing still exits `2` and takes priority |
 | `--json` | Print the full result as JSON instead of a Markdown report |
 | `--out PATH` | Write the report to `PATH` (`.json` writes JSON, anything else Markdown); refuses to overwrite any source file |
+| `--csv PATH` | Also write a CSV findings checklist to `PATH` (same format and guards as `check --csv`) |
 | `--fail-on {high,warning,never}` | Same semantics as `check`; incomplete parsing of either document still exits `2` |
 
 If the tender slot detects as a bid document (or vice versa) the report

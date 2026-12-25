@@ -23,7 +23,7 @@ never renumbered or reused) plus the original machine `rule` name.
 | TG-C003 | 项目经理未检出 | `project_manager_not_detected` | 招标要求项目经理资格，投标文件文本层未检出姓名（未检出≠缺失） | warning |
 | TG-C003 | 总监理工程师未检出 | `chief_engineer_not_detected` | 招标要求总监理工程师资格，投标文件文本层未检出姓名（未检出≠缺失） | warning |
 | TG-C004 | 投标人名称冲突 | `bidder_name_conflict` | 同一文件内投标人名称标签出现两个以上不同值 | high |
-| TG-C005 | 开标/截止时间冲突 | `datetime_conflict` | 同一文件内截止/开标时间标签出现两个以上不同日期或时刻 | high |
+| TG-C005 | 开标/截止时间冲突 | `datetime_conflict` | 同一文件内同一时间字段（投标截止或开标）出现两个以上不同日期或时刻；截止与开标本身不同不算冲突 | high |
 | TG-C006 | 标段不一致 | `section_mismatch` | 投标文件标段与招标文件标段不同 | high |
 | TG-C007 | 多文件投标字段冲突 | `bid_extra_conflict` | 主投标文件与附加投标文件（--bid-extra）同一字段取值不同 | warning |
 | TG-A001 | 大小写金额不一致 | `amount_cn_mismatch` | 投标总价小写（阿拉伯数字）与大写金额不一致 | high |

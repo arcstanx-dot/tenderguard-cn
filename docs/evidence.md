@@ -7,10 +7,13 @@ appears here — real documents are commercially sensitive and stay local.
 
 ## Releases
 
-- Current version: **0.4.2** (2026-12-17), published on
-  [PyPI](https://pypi.org/project/tenderguard-cn/) via Trusted Publishing
-  and as a [GitHub Release](https://github.com/arcstanx-dot/tenderguard-cn/releases).
-- Version history 0.2.5 → 0.2.6 → 0.3.0 → 0.3.1 → 0.4.0 → 0.4.1 → 0.4.2 is
+- Current version in this repository: **0.4.3** (2026-12-23, CSV
+  findings checklist); its PyPI upload is pending. The latest version
+  published on [PyPI](https://pypi.org/project/tenderguard-cn/) via
+  Trusted Publishing and as a
+  [GitHub Release](https://github.com/arcstanx-dot/tenderguard-cn/releases)
+  is **0.4.2** (2026-12-17).
+- Version history 0.2.5 → 0.2.6 → 0.3.0 → 0.3.1 → 0.4.0 → 0.4.1 → 0.4.2 → 0.4.3 is
   recorded in [CHANGELOG.md](../CHANGELOG.md), including the bugs each
   release fixed and the regression tests added for them.
 - Install check anyone can repeat:
@@ -22,7 +25,7 @@ appears here — real documents are commercially sensitive and stay local.
 
 ## Tests and CI
 
-- **189 automated tests** in `tests/`, run in CI on Python 3.10 / 3.11 /
+- **213 automated tests** in `tests/`, run in CI on Python 3.10 / 3.11 /
   3.12 including Windows (`.github/workflows/ci.yml`).
 - Reproduce locally:
 
@@ -82,8 +85,14 @@ not third-party adoption.
 
 ## Adoption status — stated plainly
 
-As of 2026-12-17 this project has **no external adoption data to report**:
-0 GitHub stars, no external issues or pull requests yet, and no verified
-external users. A public call for 3–5 bid practitioners to trial it on
-real (desensitized) documents is open in the issue tracker. This page
-will be updated with real numbers when they exist; none are estimated.
+As of 2026-12-23 the verifiable external activity is two merged
+contributor pull requests — kristianalbertyn-svg
+([PR #7](https://github.com/arcstanx-dot/tenderguard-cn/pull/7),
+2026-12-18) and limeefun
+([PR #9](https://github.com/arcstanx-dot/tenderguard-cn/pull/9),
+2026-12-19), both thanked in the README Contributors wall. Beyond
+that there are still **no verified external users to report** and no
+adoption numbers are estimated. A public call for 3–5 bid
+practitioners to trial it on real (desensitized) documents is open in
+the issue tracker. This page will be updated with real numbers when
+they exist.
