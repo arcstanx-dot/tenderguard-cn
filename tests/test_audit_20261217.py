@@ -234,7 +234,10 @@ def test_unsupported_suffix_ansi_stripped(tmp_path):
     from tenderguard.readers import TenderGuardError, read_document
 
     path = tmp_path / "bad.\x1b[8m"
-    path.write_text("hello", encoding="utf-8")
+    try:
+        path.write_text("hello", encoding="utf-8")
+    except OSError:
+        pytest.skip("ESC in filename not supported on this platform (Windows)")
     with pytest.raises(TenderGuardError) as exc:
         read_document(path)
     assert "\x1b" not in str(exc.value)
