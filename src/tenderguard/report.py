@@ -16,7 +16,7 @@ from .extract import (
 from .readers import read_document_with_meta
 from .roles import resolve_role
 from .rules import assign_rule_ids
-from .text import clean_text, display
+from .text import clean_text, display, md_text
 
 _SEVERITY_CN = {"high": "高危", "warning": "提醒", "notice": "关注"}
 
@@ -41,14 +41,16 @@ def _parse_status(text: str, meta: dict | None) -> dict:
             f"（约 {chars_per_page} 字/页），未检查完整，"
             "请先 OCR 或换带文本层的文件后重查。"
         )
-    elif nonspace < _MIN_CHARS:
+    elif min(nonspace, meta.get("content_characters") or nonspace) < _MIN_CHARS:
         status = "partial"
         message = (
-            f"文本量异常低（仅 {nonspace} 字），疑似扫描件或解析不完整，"
+            f"文本量异常低（仅 {nonspace} 字），内容过短或疑似扫描件/解析不完整，"
             "未检查完整，不能据此判定文件无问题。"
         )
     page_chars = meta.get("page_characters") or []
-    blank_pages = [i + 1 for i, n in enumerate(page_chars) if n < 10]
+    # A page with only a header/footer line (<50 chars) is as unchecked
+    # as a blank page: its body may be a scanned image.
+    blank_pages = [i + 1 for i, n in enumerate(page_chars) if n < _MIN_CHARS_PER_PAGE]
     # Mixed document: enough text overall, but some pages carry none
     # (scanned inserts / blank pages). Those pages were not checked,
     # so coverage is partial even though parsing itself succeeded.
@@ -226,7 +228,7 @@ def check_file(path: str | Path, role: str = "auto") -> dict:
 
 def _occ_lines(occurrences: list[dict]) -> list[str]:
     return [
-        f"  - 第 {occ['line']} 行：{display(occ['evidence'], 180)}"
+        f"  - 第 {occ['line']} 行：{md_text(occ['evidence'], 180)}"
         for occ in occurrences
     ]
 
@@ -267,7 +269,7 @@ def render_markdown(result: dict) -> str:
     if result["key_info"]:
         lines += ["| 项目 | 抽取值 | 行号 |", "| --- | --- | --- |"]
         for info in result["key_info"]:
-            value = display(info["value"], 80).replace("|", "｜")
+            value = md_text(info["value"], 80).replace("|", "｜")
             lines.append(f"| {info['label']} | {value} | {info['line']} |")
     else:
         lines.append("未抽到关键信息（文件可能不是招标/投标文件，或关键信息在扫描图片中）。")
@@ -281,19 +283,21 @@ def render_markdown(result: dict) -> str:
                 notes = []
                 if entry.get("derived_from"):
                     notes.append("同递交截止")
-                if entry.get("time_defaulted"):
+                if entry.get("time_status") == "invalid":
+                    notes.append("原文时刻无效，需人工确认")
+                elif entry.get("time_defaulted"):
                     notes.append("时刻未指定")
                 if entry.get("year_inferred"):
                     notes.append("年份推断")
                 suffix = f"（{'，'.join(notes)}）" if notes else ""
                 shown_dt = (
                     entry["datetime"][:10]
-                    if entry.get("time_status") == "not_specified"
+                    if entry.get("time_status") in ("not_specified", "invalid")
                     else entry["datetime"]
                 )
                 lines.append(
                     f"| {SLOT_LABELS[slot]} | {shown_dt}{suffix} "
-                    f"| {display(entry['raw'], 60)} | {entry['line']} |"
+                    f"| {md_text(entry['raw'], 60)} | {entry['line']} |"
                 )
     else:
         lines.append("未抽到关键日期。")
@@ -304,14 +308,14 @@ def render_markdown(result: dict) -> str:
     if not result["findings"]:
         lines.append("未发现一致性冲突或占位符残留（未执行的规则见文末，未检出≠不存在）。")
     for finding in result["findings"]:
-        values = " vs ".join(display(v, 80) for v in finding["values"])
+        values = " vs ".join(md_text(v, 80) for v in finding["values"])
         lines.append(
             f"### [{_SEVERITY_CN.get(finding['severity'], finding['severity'])}] "
             f"{finding.get('rule_id', '')} {finding['title']}"
             + (f"：{values}" if values else "")
         )
         if finding.get("detail"):
-            lines.append(f"  {finding['detail']}")
+            lines.append(f"  {md_text(finding['detail'], 10000)}")
         lines += _occ_lines(finding["occurrences"])
         lines.append("")
 
@@ -322,7 +326,7 @@ def render_markdown(result: dict) -> str:
         for clause in result["rejection_clauses"]:
             lines.append(
                 f"- 第 {clause['line']} 行【{clause['keyword']}】"
-                f"{display(clause['evidence'], 180)}"
+                f"{md_text(clause['evidence'], 180)}"
             )
     else:
         lines.append("未检出废标/否决/无效投标条款（未检出≠不存在，请人工核查原文）。")

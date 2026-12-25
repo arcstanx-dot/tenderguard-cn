@@ -119,6 +119,34 @@ def render_check_html(result: dict) -> str:
                 f"<tr><td>{_e(info['label'])}</td><td>{_e(info['value'])}</td>"
                 f"<td>{_e(info['line'])}</td></tr>")
         body.append("</table>")
+    if result.get("dates"):
+        labels = {"sale": "招标文件获取截止", "clarification": "澄清提问截止",
+                  "submission": "投标文件递交截止", "opening": "开标时间"}
+        body += ["<h2>关键日期</h2>",
+                 "<table><tr><th>节点</th><th>时间（北京时间）</th>"
+                 "<th>原文</th><th>行号</th></tr>"]
+        for slot in ("sale", "clarification", "submission", "opening"):
+            entry = result["dates"].get(slot)
+            if not entry:
+                continue
+            notes = []
+            if entry.get("time_status") == "invalid":
+                notes.append("原文时刻无效，需人工确认")
+            elif entry.get("time_status") == "not_specified":
+                notes.append("时刻未指定")
+            if entry.get("year_inferred"):
+                notes.append("年份推断")
+            shown = (entry["datetime"][:10]
+                     if entry.get("time_status") in ("not_specified", "invalid")
+                     else entry["datetime"])
+            if notes:
+                shown += "（" + "，".join(notes) + "）"
+            body.append(
+                f"<tr><td>{_e(labels[slot])}</td><td>{_e(shown)}</td>"
+                f"<td>{_e(entry.get('raw'))}</td><td>{_e(entry.get('line'))}</td></tr>")
+        body.append("</table>")
+    for warning in result.get("date_warnings", []):
+        body.append(f'<p class="partial">日期警告：{_e(warning)}</p>')
     body.append("<h2>发现</h2>")
     if result["findings"]:
         for finding in result["findings"]:
@@ -135,6 +163,16 @@ def render_check_html(result: dict) -> str:
                 f"<li>第 {_e(clause['line'])} 行【{_e(clause['keyword'])}】"
                 f"{_e(clause['evidence'])}</li>")
         body.append("</ul>")
+    if result.get("formal_checklist"):
+        body += ["<h2>形式要件清单</h2>",
+                 "<table><tr><th>要件</th><th>是否检出</th><th>首现行号</th></tr>"]
+        for item in result["formal_checklist"]:
+            first = item["occurrences"][0]["line"] if item["occurrences"] else "—"
+            body.append(
+                f"<tr><td>{_e(item['item'])}</td>"
+                f"<td>{'已检出' if item['present'] else '未检出（未检出≠缺失）'}</td>"
+                f"<td>{_e(first)}</td></tr>")
+        body.append("</table>")
     if result.get("skipped_rules"):
         body.append("<h2>未执行的规则（不计为通过）</h2><ul>")
         for skipped in result["skipped_rules"]:

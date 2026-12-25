@@ -127,6 +127,21 @@ def display(value: object, limit: int = 200) -> str:
     return " ".join(clean_text(str(value)).split())[:limit]
 
 
+def md_text(value: object, limit: int = 200) -> str:
+    """Document-derived text safe to embed in a Markdown report.
+
+    Markdown renderers that allow raw HTML would otherwise execute
+    markup copied from a bid document (e.g. a project name containing
+    an <img onerror> tag) when the report is viewed.
+    """
+    return (
+        display(value, limit)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+
+
 def line_number(text: str, pos: int) -> int:
     """1-based line number of character offset ``pos`` in ``text``."""
     return text.count("\n", 0, max(0, pos)) + 1

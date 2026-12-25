@@ -11,18 +11,29 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from . import __version__
 from .readers import SUPPORTED_SUFFIXES, TenderGuardError
 from .compare import compare_files, compare_texts, render_compare_markdown
+from .csv_report import render_findings_csv
 from .html_report import render_html
 from .report import check_file, render_markdown
 from .text import display
 
 _SEVERITY_RANK = {"notice": 0, "warning": 1, "high": 2}
 
+
+
+def _add_csv_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--csv",
+        metavar="PATH",
+        help="另写一份 CSV 问题清单到 PATH（一行一条发现，可用 Excel 打开分工整改；"
+        "含证据原文，请按原文件同等保管）",
+    )
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -73,6 +84,8 @@ def build_parser() -> argparse.ArgumentParser:
         "amendment 答疑变更 / report 分析报告 / template 模板。"
         "形式要件等投标专属规则仅对 bid 执行",
     )
+
+    _add_csv_argument(check)
 
     compare = sub.add_parser(
         "compare",
@@ -131,6 +144,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="达到该等级即退出码 1（默认 high；解析不完整仍退出码 2）",
     )
 
+    _add_csv_argument(compare)
+
     demo = sub.add_parser(
         "demo",
         help="用内置虚构样例演示招投标对照（pip 安装后无需克隆仓库）",
@@ -149,6 +164,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="把报告写入文件（.json 后缀写 JSON，其余写 Markdown）",
     )
+    _add_csv_argument(demo)
     return parser
 
 
@@ -216,6 +232,20 @@ def _exit_code(result: dict, fail_on: str, strict: bool = False) -> int:
     return 1 if worst >= threshold else 0
 
 
+def _same_file(a: str | Path, b: str | Path) -> bool:
+    """Same target path, or same underlying file via hard links."""
+    pa, pb = Path(a), Path(b)
+    try:
+        if pa.resolve() == pb.resolve():
+            return True
+    except OSError:
+        pass
+    try:
+        return pa.is_file() and pb.is_file() and os.path.samefile(pa, pb)
+    except OSError:
+        return False
+
+
 def _force_utf8_stdio() -> None:
     # Windows consoles default to a legacy code page (e.g. cp1252);
     # Chinese report text would raise UnicodeEncodeError there.
@@ -248,11 +278,8 @@ def main(argv: list[str] | None = None) -> int:
         sources = ([Path(args.tender), Path(args.bid)]
                    + [Path(a) for a in args.amendment]
                    + [Path(a) for a in args.bid_extra])
-        for target in (args.out, args.html):
-            if target and any(
-                src.is_file() and Path(target).resolve() == src.resolve()
-                for src in sources
-            ):
+        for target in (args.out, args.html, args.csv):
+            if target and any(_same_file(target, src) for src in sources):
                 print("拒绝：输出路径与源文件同路径，会覆盖源文件", file=sys.stderr)
                 return 2
         try:
@@ -265,8 +292,8 @@ def main(argv: list[str] | None = None) -> int:
         markdown = render_compare_markdown(result)
     else:
         source = Path(args.file)
-        for target in (args.out, args.html):
-            if target and source.is_file() and Path(target).resolve() == source.resolve():
+        for target in (args.out, args.html, args.csv):
+            if target and _same_file(target, source):
                 print("拒绝：输出路径与源文件同路径，会覆盖源文件", file=sys.stderr)
                 return 2
         try:
@@ -275,6 +302,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"错误：{exc}", file=sys.stderr)
             return 2
         markdown = render_markdown(result)
+    targets = [("--out", args.out), ("--html", args.html), ("--csv", args.csv)]
+    for i, (name_a, path_a) in enumerate(targets):
+        for name_b, path_b in targets[i + 1:]:
+            if path_a and path_b and _same_file(path_a, path_b):
+                print(f"拒绝：{name_a} 与 {name_b} 指向同一文件，后写会覆盖先写",
+                      file=sys.stderr)
+                return 2
     payload = json.dumps(result, ensure_ascii=False, indent=2)
     # With --json, stdout must stay pure JSON for scripts/CI: every
     # human notice (HTML/out written, summaries) goes to stderr.
@@ -289,6 +323,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"写出失败：{display(args.html)}（{display(exc)}）", file=sys.stderr)
             return 2
         print(f"HTML 报告已写入 {display(args.html)}", file=notice)
+    if args.csv:
+        csv_path = Path(args.csv)
+        try:
+            csv_path.parent.mkdir(parents=True, exist_ok=True)
+            # utf-8-sig: Excel otherwise mojibakes Chinese checklists.
+            csv_path.write_text(render_findings_csv(result), encoding="utf-8-sig")
+        except OSError as exc:
+            print(f"写出失败：{display(args.csv)}（{display(exc)}）", file=sys.stderr)
+            return 2
+        print(f"CSV 问题清单已写入 {display(args.csv)}"
+              f"（{len(result['findings'])} 条发现）", file=notice)
     if args.out:
         out_path = Path(args.out)
         content = payload if out_path.suffix.lower() == ".json" else markdown
@@ -308,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(payload)
     elif not args.out:
-        if args.html:
+        if args.html or args.csv:
             summary = result["summary"]
             print(
                 f"高危 {summary['high']}，提醒 {summary['warning']}，"

@@ -139,7 +139,7 @@ def _extract_labeled_amounts(text, labels, window=40):
         am = _AMOUNT_RE.search(seg)
         if not am or am.start() > 15:
             continue
-        if seg[: am.start()].rstrip().endswith(("-", "－", "−")):
+        if seg[: am.start()].rstrip().endswith(("-", "－", "−", "负")):
             continue
         if re.match(r"[,，]\d", seg[am.end() : am.end() + 2]):
             continue
@@ -189,7 +189,9 @@ def _extract_cn_amounts(text):
     for m in pat.finditer(text):
         line_start = text.rfind("\n", 0, m.start()) + 1
         prefix = text[line_start : m.start()]
-        if any(k in prefix for k in ("保证金", "最高限价", "限价", "预算", "控制价", "履约")) and not any(
+        if any(k in prefix for k in ("保证金", "最高限价", "限价", "预算", "控制价", "履约",
+                                     "注册资本", "实收资本", "净资产", "资产总额",
+                                     "营业收入", "净利润", "利润总额")) and not any(
             k in prefix for k in ("总价", "总报价")
         ):
             continue
@@ -259,9 +261,11 @@ def _extract_datetimes(text, title, labels):
         if dm.group(4) is not None:
             hour, minute = int(dm.group(4)), int(dm.group(5) or 0)
             ctx = seg[max(0, dm.start() - 4) : dm.end()]
-            if "下午" in ctx and hour < 12:
+            if ("下午" in ctx or "晚上" in ctx) and hour < 12:
                 hour += 12
-            elif "上午" in ctx and hour == 12:
+            elif "中午" in ctx and 1 <= hour <= 2:
+                hour += 12
+            elif ("上午" in ctx or "凌晨" in ctx) and hour == 12:
                 hour = 0
             if hour > 23 or minute > 59:
                 continue
@@ -349,11 +353,15 @@ def check_consistency(text: str, role: str = "unknown") -> list[dict]:
     findings += _extract_rates(text)
     findings += _extract_duration(text, "工期", ["工期", "施工工期"])
     findings += _extract_duration(text, "服务期", ["监理服务期", "服务期限", "服务期"])
+    # Deadline and opening are different events: opening an hour (or a
+    # day) after the deadline is normal, not a conflict.  Only the
+    # same semantic field stated with two values conflicts.
     findings += _extract_datetimes(
         text,
-        "开标/截止时间",
-        ["投标截止时间", "递交截止时间", "提交响应文件截止时间", "开标时间"],
+        "投标截止时间",
+        ["投标截止时间", "递交截止时间", "提交响应文件截止时间"],
     )
+    findings += _extract_datetimes(text, "开标时间", ["开标时间"])
     findings += _extract_person(text, "项目经理", ["项目经理"])
     findings += _extract_person(text, "总监理工程师", ["总监理工程师", "项目总监", "总监"])
     findings += _extract_person(text, "专业监理工程师", ["专业监理工程师", "专监"])

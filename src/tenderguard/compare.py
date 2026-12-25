@@ -40,6 +40,7 @@ from .text import (
     display,
     is_reference_only,
     iter_person_names,
+    md_text,
     occurrence,
     strip_annotation_suffix,
 )
@@ -193,9 +194,12 @@ def normalize_section(section: str) -> str:
     """第一标段 / 1标段 / 第1标段 / 标段一 all compare equal."""
     t = normalize_name(section)
     t = t.replace("标段", "").replace("包", "").lstrip("第")
-    for cn, digit in _CN_NUM.items():
-        t = t.replace(cn, digit)
-    return t
+    # Whole-numeral conversion: char-by-char replacement turns
+    # 第十一标段 into "101" and 第二十标段 into "210".
+    def _sub(m):
+        value = _cn_number(m.group(0))
+        return str(value) if value is not None else m.group(0)
+    return re.sub(r"[一二三四五六七八九十]+", _sub, t)
 
 
 _CN_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
@@ -291,15 +295,13 @@ def detect_unhandled_amendment_changes(text: str) -> dict[str, dict]:
 def _date_field(entry: dict | None) -> dict | None:
     if not entry:
         return None
-    not_specified = entry.get("time_status") == "not_specified"
+    not_specified = entry.get("time_status") in ("not_specified", "invalid")
+    suffix = "（原文时刻无效，需人工确认）" if entry.get("time_status") == "invalid" else "（时刻未指定）"
     return {
-        # Date only when no clock time was stated: comparisons must
-        # not treat a guessed time as a real deadline.
+        # Date only when no usable clock time was stated: comparisons
+        # must not treat a guessed time as a real deadline.
         "value": entry["datetime"][:10] if not_specified else entry["datetime"],
-        "display": (
-            entry["datetime"][:10] + "（时刻未指定）"
-            if not_specified else entry["datetime"]
-        ),
+        "display": entry["datetime"][:10] + suffix if not_specified else entry["datetime"],
         "time_status": entry.get("time_status", "specified"),
         "line": entry["line"],
         "evidence": entry["evidence"],
@@ -1238,6 +1240,7 @@ def compare_texts(
     mixed_pages = any(
         _parse_status(txt, meta).get("mixed_pages")
         or _parse_status(txt, meta).get("ambiguous_tables")
+        or _parse_status(txt, meta)["status"] != "ok"
         for txt, meta in ((tender_text, tender_meta), (bid_text, bid_meta))
     ) or any(
         info["parse_status"].get("mixed_pages")
@@ -1370,7 +1373,7 @@ _SEVERITY_CN = {"high": "高危", "warning": "提醒", "notice": "关注"}
 def _cell(value: str | None) -> str:
     if value is None:
         return "未抽到"
-    return display(value, 60).replace("|", "｜")
+    return md_text(value, 60).replace("|", "｜")
 
 
 def render_compare_markdown(result: dict) -> str:
@@ -1390,7 +1393,7 @@ def render_compare_markdown(result: dict) -> str:
     for info in result["amendments"]:
         lines.append(f"- 答疑/变更文件：{info['source']}")
     for warning in result["warnings"]:
-        lines.append(f"- ⚠️ {warning}")
+        lines.append(f"- ⚠️ {md_text(warning, 10000)}")
     for side, label in (("tender", "招标文件"), ("bid", "投标文件")):
         parse = result[side]["parse_status"]
         if parse["status"] != "ok":
@@ -1431,21 +1434,21 @@ def render_compare_markdown(result: dict) -> str:
             f"### [{_SEVERITY_CN.get(finding['severity'], finding['severity'])}] "
             f"{finding.get('rule_id', '')} {finding['title']}"
         )
-        lines.append(f"  {finding['detail']}")
+        lines.append(f"  {md_text(finding['detail'], 10000)}")
         if finding.get("tender"):
             ev = finding["tender"]
-            lines.append(f"  - 招标侧第 {ev['line']} 行：{display(ev['evidence'], 180)}")
+            lines.append(f"  - 招标侧第 {ev['line']} 行：{md_text(ev['evidence'], 180)}")
         if finding.get("bid"):
             ev = finding["bid"]
             src = f"（{ev['source_file']}）" if ev.get("source_file") else ""
-            lines.append(f"  - 投标侧{src}第 {ev['line']} 行：{display(ev['evidence'], 180)}")
+            lines.append(f"  - 投标侧{src}第 {ev['line']} 行：{md_text(ev['evidence'], 180)}")
         bid_line = finding["bid"]["line"] if finding.get("bid") else None
         for occ in finding.get("occurrences", []):
             if occ["line"] == bid_line:
                 continue
             src = f"（{occ['source_file']}）" if occ.get("source_file") else ""
-            lines.append(f"  - 投标侧{src}第 {occ['line']} 行：{display(occ['evidence'], 180)}")
-        lines.append(f"  - 整改建议：{finding['suggestion']}")
+            lines.append(f"  - 投标侧{src}第 {occ['line']} 行：{md_text(occ['evidence'], 180)}")
+        lines.append(f"  - 整改建议：{md_text(finding['suggestion'], 10000)}")
         lines.append("")
 
     rejection = result["tender"]["rejection_clauses"]
@@ -1456,7 +1459,7 @@ def render_compare_markdown(result: dict) -> str:
         for clause in rejection:
             lines.append(
                 f"- 第 {clause['line']} 行【{clause['keyword']}】"
-                f"{display(clause['evidence'], 180)}"
+                f"{md_text(clause['evidence'], 180)}"
             )
     else:
         lines.append("未检出废标/否决/无效投标条款（未检出≠不存在，请人工核查原文）。")

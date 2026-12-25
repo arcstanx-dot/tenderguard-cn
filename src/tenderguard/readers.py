@@ -9,9 +9,33 @@ import traceback. Nothing here touches the network.
 from __future__ import annotations
 
 import re
+import zipfile
 from pathlib import Path
 
 from .text import clean_text, display
+
+
+# DOCX/XLSX are ZIP containers: a small crafted file can expand to
+# gigabytes (zip bomb) or declare a huge sparse sheet.  Refuse beyond
+# generous budgets instead of dying with MemoryError; real tender
+# documents are orders of magnitude below these caps.
+_MAX_ZIP_MEMBERS = 5_000
+_MAX_ZIP_UNCOMPRESSED = 256 * 1024 * 1024
+_MAX_XLSX_CELLS = 2_000_000
+
+
+def _check_zip_budget(path: Path) -> None:
+    try:
+        with zipfile.ZipFile(path) as zf:
+            infos = zf.infolist()
+    except (zipfile.BadZipFile, OSError) as exc:
+        raise TenderGuardError(f"解析失败：{display(path.name)}（不是有效的 ZIP 容器）") from exc
+    total = sum(info.file_size for info in infos)
+    if len(infos) > _MAX_ZIP_MEMBERS or total > _MAX_ZIP_UNCOMPRESSED:
+        raise TenderGuardError(
+            f"拒绝解析：{display(path.name)} 解压后约 {total // (1024 * 1024)} MB"
+            f"（{len(infos)} 个成员），超过安全上限，疑似压缩炸弹或异常文件"
+        )
 
 
 class TenderGuardError(Exception):
@@ -180,8 +204,10 @@ def _docx_table_rows(table) -> list[list[str]]:
         # spanned columns shifts later values under wrong headers
         # (e.g. a merged 330,000 price cell made 100 read as price).
         cells = [" ".join(cell.text.split()) for cell in row.cells]
-        if any(cells):
-            rows.append(cells)
+        # Keep blank rows: they separate table blocks for the header
+        # mapper; dropping them merges two single-row tables into one
+        # ambiguous multi-row block.
+        rows.append(cells)
         seen: set[int] = set()
         for cell in row.cells:
             if id(cell._tc) in seen:
@@ -205,15 +231,26 @@ def _docx_ordered_text(document) -> tuple[str, int]:
 
     out: list[str] = []
     ambiguous = 0
-    for child in document.element.body.iterchildren():
-        if child.tag.endswith("}p"):
-            text = Paragraph(child, document).text
-            if text.strip():
-                out.append(text)
-        elif child.tag.endswith("}tbl"):
-            lines, count = _rows_to_lines(_docx_table_rows(Table(child, document)))
-            ambiguous += count
-            out.extend(lines)
+
+    def walk(element) -> None:
+        nonlocal ambiguous
+        for child in element.iterchildren():
+            if child.tag.endswith("}p"):
+                text = Paragraph(child, document).text
+                if text.strip():
+                    out.append(text)
+            elif child.tag.endswith("}tbl"):
+                lines, count = _rows_to_lines(
+                    _docx_table_rows(Table(child, document)))
+                ambiguous += count
+                out.extend(lines)
+            else:
+                # Block containers (w:sdt/w:sdtContent, w:smartTag,
+                # w:ins, ...) wrap real paragraphs/tables; descending
+                # keeps their text instead of silently dropping it.
+                walk(child)
+
+    walk(document.element.body)
     return "\n".join(out), ambiguous
 
 
@@ -222,6 +259,7 @@ def _read_docx(path: Path) -> tuple[str, dict]:
         import docx
     except ImportError as exc:
         raise _missing("docx", "python-docx") from exc
+    _check_zip_budget(path)
     document = docx.Document(str(path))
     text, ambiguous = _docx_ordered_text(document)
     return text, {"ambiguous_tables": ambiguous}
@@ -232,6 +270,7 @@ def _read_xlsx(path: Path) -> tuple[str, dict]:
         import openpyxl
     except ImportError as exc:
         raise _missing("xlsx", "openpyxl") from exc
+    _check_zip_budget(path)
     wb = openpyxl.load_workbook(path, data_only=True)
     try:
         wb_formula = openpyxl.load_workbook(path, data_only=False)
@@ -239,7 +278,15 @@ def _read_xlsx(path: Path) -> tuple[str, dict]:
         wb_formula = None
     out: list[str] = []
     ambiguous = 0
+    content_chars = 0
     for ws in wb.worksheets:
+        cells = (ws.max_row or 0) * (ws.max_column or 0)
+        if cells > _MAX_XLSX_CELLS:
+            raise TenderGuardError(
+                f"拒绝解析：工作表 {display(ws.title)} 范围 "
+                f"{ws.max_row}×{ws.max_column} 共 {cells} 个单元格，"
+                "超过安全上限（稀疏表或异常文件），请删去远端空单元格后重查"
+            )
         out.append(f"## {ws.title}")
         ws_formula = wb_formula[ws.title] if wb_formula is not None else None
         rows: list[list[str]] = []
@@ -253,9 +300,12 @@ def _read_xlsx(path: Path) -> tuple[str, dict]:
                         value = formula
                 if isinstance(value, float) and value.is_integer():
                     value = int(value)
-                vals.append(
-                    "" if value is None else str(value).replace("\n", " ").replace("|", "｜")
+                text_value = (
+                    "" if value is None
+                    else str(value).replace("\n", " ").replace("|", "｜")
                 )
+                content_chars += len("".join(text_value.split()))
+                vals.append(text_value)
             rows.append(vals)
         # Trim trailing empty columns so header detection sees the
         # real table width; blank rows separate table blocks.
@@ -265,7 +315,16 @@ def _read_xlsx(path: Path) -> tuple[str, dict]:
         lines, count = _rows_to_lines([r[:width] for r in rows])
         ambiguous += count
         out.extend(lines)
-    return "\n".join(out), {"ambiguous_tables": ambiguous}
+    if content_chars == 0:
+        # Sheet titles alone are not content: an all-blank workbook
+        # must not pass the empty-document check on generated headings.
+        raise TenderGuardError(
+            f"未抽到任何文本：{display(path.name)}（所有工作表均为空）"
+        )
+    return "\n".join(out), {
+        "ambiguous_tables": ambiguous,
+        "content_characters": content_chars,
+    }
 
 
 _READERS = {
@@ -286,7 +345,13 @@ def read_document_with_meta(path: str | Path) -> tuple[str, dict]:
     scanned-image PDF, which needs OCR first).
     """
     p = Path(path)
-    if not p.is_file():
+    try:
+        is_file = p.is_file()
+    except OSError as exc:  # e.g. no search permission on a parent dir
+        raise TenderGuardError(
+            f"无法访问文件：{display(p)}（{display(exc)}）"
+        ) from exc
+    if not is_file:
         raise TenderGuardError(f"文件不存在：{display(p)}")
     suffix = p.suffix.lower()
     meta: dict = {"format": suffix.lstrip(".") or None, "pages": None}
@@ -301,7 +366,7 @@ def read_document_with_meta(path: str | Path) -> tuple[str, dict]:
             meta.update(reader_meta)
         else:
             raise TenderGuardError(
-                f"不支持的文件类型 {suffix or '(无后缀)'}，"
+                f"不支持的文件类型 {display(suffix) if suffix else '(无后缀)'}，"
                 f"支持：{', '.join(SUPPORTED_SUFFIXES)}"
             )
     except TenderGuardError:

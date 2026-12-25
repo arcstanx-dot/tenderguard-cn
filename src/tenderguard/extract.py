@@ -117,24 +117,33 @@ def _normalise(text: str) -> str:
     return t
 
 
-def _to_datetime(y, mo, d, h, mi, ampm) -> tuple[datetime.datetime, bool] | None:
-    """(datetime, time_defaulted). Invalid clock times keep the date."""
+def _to_datetime(y, mo, d, h, mi, ampm):
+    """(datetime, time_defaulted, time_invalid).
+
+    Invalid clock times keep the date but are flagged invalid, never
+    silently relabelled "not specified": the source did state a time,
+    it is just impossible (25点) and needs human confirmation.
+    """
     hour = int(h or 0)
     minute = int(mi or 0)
     time_defaulted = h is None
-    if ampm in ("下午", "中午", "晚上") and hour < 12:
+    time_invalid = False
+    if ampm in ("下午", "晚上") and hour < 12:
+        hour += 12
+    elif ampm == "中午" and 1 <= hour <= 2:
+        # 中午1点/2点 = 13:00/14:00; 中午11点/12点 stay 11:00/12:00.
         hour += 12
     elif ampm in ("上午", "凌晨") and hour == 12:
         hour = 0
     if hour > 23 or minute > 59:
-        hour, minute, time_defaulted = 0, 0, True
+        hour, minute, time_defaulted, time_invalid = 0, 0, True, True
     try:
         dt = datetime.datetime(int(y), int(mo), int(d), hour, minute)
     except ValueError:
         return None
     # No clock time in the source: keep 00:00 internally and flag it.
     # A guessed 17:00 must never feed a deterministic comparison.
-    return dt, time_defaulted
+    return dt, time_defaulted, time_invalid
 
 
 def _find_dates(span: str, context_year: str | None):
@@ -148,12 +157,12 @@ def _find_dates(span: str, context_year: str | None):
         minute = 30 if gd.get("half") else (gd.get("mi") or gd.get("mi2"))
         parsed = _to_datetime(year, gd["mo"], gd["d"], gd.get("h"), minute, gd.get("ampm"))
         if parsed and 2020 <= parsed[0].year <= 2040:
-            out.append((parsed[0], m.group(0), m.start(), m.group("y") is None, parsed[1]))
+            out.append((parsed[0], m.group(0), m.start(), m.group("y") is None, parsed[1], parsed[2]))
     for m in _DATE_ISO.finditer(span):
         gd = m.groupdict()
         parsed = _to_datetime(gd["y"], gd["mo"], gd["d"], gd.get("h"), gd.get("mi"), gd.get("ampm"))
         if parsed and 2020 <= parsed[0].year <= 2040:
-            out.append((parsed[0], m.group(0), m.start(), False, parsed[1]))
+            out.append((parsed[0], m.group(0), m.start(), False, parsed[1], parsed[2]))
     out.sort(key=lambda item: item[2])
     dedup, seen = [], set()
     for item in out:
@@ -180,7 +189,7 @@ def _extract_slot(text, anchors, context_year, take_last=False, require_words=No
             dates = _find_dates(span, context_year)
             if not dates:
                 continue
-            dt, raw, offset, year_inferred, time_defaulted = dates[-1] if take_last else dates[0]
+            dt, raw, offset, year_inferred, time_defaulted, time_invalid = dates[-1] if take_last else dates[0]
             if winner is None:
                 occ = occurrence(text, m.start())
                 winner = {
@@ -191,7 +200,10 @@ def _extract_slot(text, anchors, context_year, take_last=False, require_words=No
                     "confidence": "high" if offset <= 20 else ("medium" if offset <= 60 else "low"),
                     "year_inferred": year_inferred,
                     "time_defaulted": time_defaulted,
-                    "time_status": "not_specified" if time_defaulted else "specified",
+                    "time_status": (
+                        "invalid" if time_invalid
+                        else "not_specified" if time_defaulted else "specified"
+                    ),
                 }
             elif dt.strftime("%Y-%m-%d %H:%M") != winner["datetime"]:
                 alt = dt.strftime("%Y-%m-%d %H:%M")
@@ -223,7 +235,13 @@ def extract_dates(text: str) -> tuple[dict, list[str]]:
     """
     text = _normalise(text)
     years = re.findall(r"20\d\d(?=\s*年)", text)
-    context_year = max(set(years), key=years.count) if years else None
+    # Most common year; ties go to the latest year (a December notice
+    # with a January deadline means next January).  Never max(set(...)):
+    # set order varies with hash randomisation, which would make this
+    # deterministic linter pick different years between runs.
+    context_year = (
+        max(set(years), key=lambda y: (years.count(y), y)) if years else None
+    )
     dates: dict[str, dict] = {}
     warnings: list[str] = []
 
@@ -278,7 +296,7 @@ def extract_dates(text: str) -> tuple[dict, list[str]]:
         if m:
             found = _find_dates(m.group(0), context_year)
             if found:
-                dt, raw, _offset, year_inferred, time_defaulted = found[0]
+                dt, raw, _offset, year_inferred, time_defaulted, time_invalid = found[0]
                 occ = occurrence(text, m.start())
                 submission = {
                     "datetime": dt.strftime("%Y-%m-%d %H:%M"),
@@ -288,7 +306,10 @@ def extract_dates(text: str) -> tuple[dict, list[str]]:
                     "confidence": "high",
                     "year_inferred": year_inferred,
                     "time_defaulted": time_defaulted,
-                    "time_status": "not_specified" if time_defaulted else "specified",
+                    "time_status": (
+                        "invalid" if time_invalid
+                        else "not_specified" if time_defaulted else "specified"
+                    ),
                 }
     if submission:
         dates["submission"] = submission
